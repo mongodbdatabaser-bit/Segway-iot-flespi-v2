@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- CSP: даже если CDN скомпрометируют, токен не уйдёт на чужой хост (connect-src только flespi и Nominatim).
      Сменишь провайдера тайлов или геокодера — добавь его хост в img-src / connect-src. Лучше отдавать этот заголовок с сервера. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com; media-src blob:; connect-src https://flespi.io https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src blob:; connect-src https://flespi.io https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF9FD" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha512-hoalWLoI8r4UszCkZ5kL8vayOGVae1oxXe/2A4AO6J9+580uKHDO3JdHb7NzwwzK5xr/Fs0W40kiNHxM9vyTtQ==" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">   <!-- без SRI: неверный хеш молча блокирует стили, и карта рассыпается -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" defer></script>
 <style>
   /* запасной источник Google Sans (с кириллицей), если Google Fonts недоступен */
@@ -321,7 +321,7 @@
   .leaflet-bar a:hover { background:var(--s3); color:var(--on); }
   .leaflet-control-attribution { background:color-mix(in srgb, var(--bg) 78%, transparent) !important; color:var(--onv) !important; border-radius:10px 0 0 0; }
   .leaflet-control-attribution a { color:var(--p) !important; }
-  @media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter:brightness(.78) saturate(.8) contrast(1.05); } }
+  @media (prefers-color-scheme: dark) { .leaflet-tile-pane { opacity:.8; } }   /* filter на слое с тайлами при зуме даёт пустые дыры на Android */
   .mk i { display:block; position:relative; width:22px; height:22px; border-radius:50%; background:#dc2626; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
   .mk i::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid #dc2626; animation:ping 1.8s var(--std) infinite; } @keyframes ping { from { transform:scale(1); opacity:.8; } to { transform:scale(2.6); opacity:0; } }
 
@@ -730,13 +730,19 @@ const API = 'https://flespi.io/gw/devices';
 // Провайдеры вынесены сюда: для коммерческого сервиса проверь условия Esri-тайлов и публичного Nominatim и при необходимости замени
 // (и добавь новый хост в CSP в <head>).
 const TILES = { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', max: 19, native: 17, attr: 'Tiles &copy; Esri' };   // native — последний уровень, где у Esri есть улицы; ближе картинка растягивается, а не пропадает
+let tileErrAt = 0;
+const mkTiles = () => L.tileLayer(TILES.url, { maxZoom: TILES.max, attribution: TILES.attr }).on('tileerror', e => {
+  if (Date.now() - tileErrAt < 15000) return; tileErrAt = Date.now();
+  let h = ''; try { h = new URL(e.tile.src).host; } catch (x) { }
+  snack('Плитки карты не загружаются' + (h ? ' (' + h + ')' : ''));
+});
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 // если вдруг наоборот (1 = блок.), поменяй местами:
 const UNLOCK_VALUE = 0, LOCK_VALUE = 1;
 
 const $ = id => document.getElementById(id);
 /* ───────── Системная «Назад»: слои экранов и шторок через history ───────── */
-const LAY = [], LAYQ = []; let laySkip = 0;
+const LAY = [], LAYQ = []; let laySkip = 0, navQuiet = 0;   // navQuiet — пока идёт возврат по history, hashchange игнорируем
 const layPush = l => { LAY.push(l); history.pushState({ l: l.name }, ''); };
 function lay(name, close) {
   if (LAY.some(l => l.name === name) || LAYQ.some(l => l.name === name)) return;
@@ -745,9 +751,10 @@ function lay(name, close) {
 function unlay(name) {
   const i = LAY.findIndex(l => l.name === name);
   if (i < 0) { const j = LAYQ.findIndex(l => l.name === name); if (j >= 0) LAYQ.splice(j, 1); return; }
-  const n = LAY.length - i; LAY.splice(i); laySkip++; history.go(-n);
+  const n = LAY.length - i; LAY.splice(i); laySkip++; navQuiet = Date.now() + 1200; history.go(-n);
 }
 addEventListener('popstate', () => {
+  if (laySkip || LAY.length) navQuiet = Date.now() + 1200;
   if (laySkip) { if (!--laySkip) LAYQ.splice(0).forEach(layPush); return; }
   const l = LAY.pop(); if (l) { l.close(); syncOv(); }
 });
@@ -1030,7 +1037,7 @@ function openHash(force) {   // ссылка вида #id=123 (для QR-нак�
   if (!m || (!force && hashDone) || $('p1').classList.contains('hide')) return;
   hashDone = true; const id = +m[1]; if (devices.some(d => d.id === id)) focusDev(id);
 }
-addEventListener('hashchange', () => openHash(true));
+addEventListener('hashchange', () => { if (Date.now() < navQuiet) return; openHash(true); });
 const setHash = id => { try { history.replaceState(history.state, '', '#id=' + id); } catch (e) { } };
 const clearHash = () => { if (/^#id=/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { } };
 async function load() {
@@ -1459,19 +1466,25 @@ async function geocode(lat, lon) {
 
 // контейнер карты живёт отдельно от HTML плитки: плитка перерисовывается, а карта и её зум остаются
 const mapEl = document.createElement('div'); mapEl.id = 'map'; mapEl.className = 'map';
-let lmap = null, lmark = null;
+let lmap = null, lmark = null, lmapUserAt = 0;   // lmapUserAt — когда пользователь последний раз трогал маленькую карту
 function killMap() { try { if (lmap) lmap.remove(); } catch (e) {} lmap = null; lmark = null; }
 function syncMap(la, lo) {
   if (typeof L === 'undefined' || !mapEl.isConnected) return;
   if (!lmap || lmap._container !== mapEl) {
     killMap();
     lmap = L.map(mapEl, { zoomControl: true }).setView([la, lo], 17);
-    L.tileLayer(TILES.url, { maxZoom: TILES.max, maxNativeZoom: TILES.native, attribution: TILES.attr }).addTo(lmap);
+    mkTiles().addTo(lmap);
     lmark = L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: 'mk', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(lmap);
+    lmapUserAt = 0; const m0 = lmap; setTimeout(() => { if (lmap === m0) m0.invalidateSize(); }, 450);   // контейнер мог быть ещё без размера (анимация экрана)
+    ['wheel', 'touchstart', 'touchmove', 'mousedown', 'dblclick'].forEach(ev => mapEl.addEventListener(ev, () => { lmapUserAt = Date.now(); }, { passive: true }));
     return;
   }
-  lmap.invalidateSize(); lmark.setLatLng([la, lo]);
-  if (!lmap.getBounds().pad(-0.3).contains([la, lo])) lmap.panTo([la, lo]);   // двигается только метка; камера — когда она подошла к краю
+  lmark.setLatLng([la, lo]);
+  // камера двигается только когда метка подошла к краю — и не раньше, чем через 20 с после того, как человек сам зумил/двигал карту
+  const idle = Date.now() - lmapUserAt > 20000, b = lmap.getBounds();
+  if (idle && !(lmapUserAt ? b : b.pad(-0.3)).contains([la, lo])) lmap.panTo([la, lo]);
+  const sz = lmap.getSize(), el = lmap.getContainer();
+  if (idle && (sz.x !== el.clientWidth || sz.y !== el.clientHeight)) lmap.invalidateSize();   // размер реально изменился
 }
 
 // плитки обновляются по месту: не мигают при частом опросе, карта не пересоздаётся
@@ -1670,11 +1683,19 @@ function closeOverlay() { if (scRun) stopScan(); else if ($('slist').classList.c
 function syncOv() { if (scRun || sheetOn()) lay('ov', closeOverlay); else unlay('ov'); }
 function initMap() {
   gm = L.map('gmap', { zoomControl: false, attributionControl: false, zoomSnap: .5 }).setView([60.39, 5.32], 12);
-  L.tileLayer(TILES.url, { maxZoom: TILES.max, maxNativeZoom: TILES.native, attribution: TILES.attr }).addTo(gm);
+  mkTiles().addTo(gm);
   L.control.attribution({ position: 'bottomright', prefix: false }).addTo(gm);
   mkL = L.layerGroup().addTo(gm);
+  if (getComputedStyle(gm.getPanes().mapPane).position !== 'absolute') snack('Стили карты (leaflet.css) не загрузились');
   gm.on('dragstart', () => { follow = false; });   // потянули карту руками — слежение выключено
   gm.on('zoomend', drawPins); gm.on('click', () => { if (selId !== null) deselect(); });
+  // щипок / колесо / двойной тап — это тоже «руками»: слежение выключаем, иначе оно перебивает зум и карта улетает к самокату
+  const ce = gm.getContainer();
+  ce.addEventListener('wheel', () => { follow = false; }, { passive: true });
+  ce.addEventListener('dblclick', () => { follow = false; });
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(ev => ce.addEventListener(ev, e => {
+    touchAt = Date.now(); if (e.touches && e.touches.length > 1) follow = false;
+  }, { passive: true }));
 }
 function renderMap() {
   if ($('p1').classList.contains('hide') || typeof L === 'undefined') return;
@@ -1694,8 +1715,9 @@ function pinIcon(d, sel) {
 const sheetShift = () => Math.max(80, Math.round(($('sdev').offsetHeight + 24) / 2));
 const FOCUS_Z = 17;
 let flyUntil = 0;   // пока камера летит к самокату, слежение её не перебивает
+let touchAt = 0;    // когда последний раз трогали карту пальцем
 function followTick() {
-  if (!follow || selId === null || !gm || Date.now() < flyUntil) return;
+  if (!follow || selId === null || !gm || Date.now() < flyUntil || Date.now() - touchAt < 900) return;
   const s = ST[selId]; if (!s || s.la === undefined) return;
   const key = s.la + ',' + s.lo; if (key === followKey) return;
   followKey = key;
@@ -1807,7 +1829,7 @@ function stopLocate(keep) {
   if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
   watchId = null; if (!keep) locWanted = false; $('locb').classList.remove('seek');
 }
-function startLocate(resume) {   // resume = тихий перезапуск после возврата на вкладку
+function startLocate(resume, hiAcc = true) {   // resume = тихий перезапуск после возврата на вкладку; hiAcc=false — запасной режим без GPS
   if (!gm || !navigator.geolocation) return resume ? 0 : snack(T('Геолокация недоступна'));
   if (watchId !== null) return;
   locWanted = true;
@@ -1826,10 +1848,14 @@ function startLocate(resume) {   // resume = тихий перезапуск п�
       if (!resume) gm.flyTo(ll, Math.max(gm.getZoom(), 16));
       if (SORT === 'dist') render(false, true);
     }
-  }, () => {
-    if (!resume) snack(T('Геолокация недоступна'));
+  }, err => {
+    // код 1 — запрет; 2/3 (нет сигнала GPS, таймаут) — пробуем ещё раз по сети/Wi-Fi без высокой точности
+    if (err && err.code !== 1 && hiAcc) { stopLocate(true); return startLocate(resume, false); }
+    const why = err && err.code === 1 ? 'доступ запрещён: проверьте разрешение «Местоположение» для сайта в Chrome и в настройках Android (точное)'
+      : err && err.code === 2 ? 'не удалось определить положение (включите геолокацию в Android)' : err && err.code === 3 ? 'таймаут' : (err && err.message) || '';
+    if (!resume) snack(T('Геолокация недоступна') + (why ? ': ' + why : ''));
     stopLocate(); $('locb').classList.remove('on');
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+  }, { enableHighAccuracy: hiAcc, timeout: hiAcc ? 12000 : 20000, maximumAge: 10000 });
 }
 $('locb').onclick = () => {
   if (meMk) { gm.flyTo(meMk.getLatLng(), Math.max(gm.getZoom(), 16)); if (watchId === null) startLocate(true); return; }
