@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!-- CSP: даже если CDN скомпрометируют, токен не уйдёт на чужой хост (connect-src только flespi и Nominatim).
+     Сменишь провайдера тайлов или геокодера — добавь его хост в img-src / connect-src. Лучше отдавать этот заголовок с сервера. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com; media-src blob:; connect-src https://flespi.io https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF9FD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)">
+<title>Segway Unlock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Segway">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha512-hoalWLoI8r4UszCkZ5kL8vayOGVae1oxXe/2A4AO6J9+580uKHDO3JdHb7NzwwzK5xr/Fs0W40kiNHxM9vyTtQ==" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous" defer></script>
+<style>
+  /* запасной источник Google Sans (с кириллицей), если Google Fonts недоступен */
+  @font-face { font-family:'GS Fallback'; font-weight:400 700; font-display:swap;
+    src:url(https://cdn.jsdelivr.net/fontsource/fonts/google-sans:vf@latest/cyrillic-wght-normal.woff2) format('woff2-variations');
+    unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:'GS Fallback'; font-weight:400 700; font-display:swap;
+    src:url(https://cdn.jsdelivr.net/fontsource/fonts/google-sans:vf@latest/latin-wght-normal.woff2) format('woff2-variations');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+  /* ── Material 3 Expressive · Material You: вся палитра строится от одного оттенка --h ── */
+  @property --h { syntax:'<number>'; inherits:true; initial-value:255; }
+  @property --cc { syntax:'<color>'; inherits:true; initial-value:#ef4444; }
+  :root {
+    color-scheme: light dark; --h:255; transition:--h .8s cubic-bezier(.2,0,0,1);
+    --font:'Google Sans','GS Fallback','Google Sans Text','Product Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --spring:cubic-bezier(.34,1.56,.64,1); --std:cubic-bezier(.2,0,0,1); --c:0;
+    --bg:oklch(.985 .004 var(--h)); --s1:oklch(.965 .007 var(--h)); --s2:oklch(.945 .01 var(--h)); --s3:oklch(.925 .013 var(--h)); --s4:oklch(.9 .018 var(--h));
+    --on:oklch(.2 .012 var(--h)); --onv:oklch(.43 .025 var(--h)); --ol:oklch(.6 .025 var(--h));
+    --p:oklch(.5 .19 var(--h)); --on-p:#fff; --pc:oklch(.91 .06 var(--h)); --on-pc:oklch(.26 .1 var(--h));
+    --sc:oklch(.92 .035 calc(var(--h) + 15)); --on-sc:oklch(.27 .05 calc(var(--h) + 15));
+    --tc:oklch(.92 .06 calc(var(--h) + 65)); --on-tc:oklch(.28 .08 calc(var(--h) + 65));
+    --erc:oklch(.9 .06 25); --on-erc:oklch(.26 .11 25);
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:oklch(.16 .01 var(--h)); --s1:oklch(.19 .012 var(--h)); --s2:oklch(.22 .014 var(--h)); --s3:oklch(.26 .016 var(--h)); --s4:oklch(.3 .018 var(--h));
+    --on:oklch(.93 .01 var(--h)); --onv:oklch(.8 .025 var(--h)); --ol:oklch(.62 .025 var(--h));
+    --p:oklch(.82 .1 var(--h)); --on-p:oklch(.27 .09 var(--h)); --pc:oklch(.38 .13 var(--h)); --on-pc:oklch(.91 .05 var(--h));
+    --sc:oklch(.36 .05 calc(var(--h) + 15)); --on-sc:oklch(.92 .03 calc(var(--h) + 15));
+    --tc:oklch(.38 .08 calc(var(--h) + 65)); --on-tc:oklch(.92 .05 calc(var(--h) + 65));
+    --erc:oklch(.38 .13 25); --on-erc:oklch(.9 .06 25);
+  } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body { margin:0; padding:0 16px calc(32px + env(safe-area-inset-bottom)); overflow-x:clip; background:var(--bg); color:var(--on);
+         font:400 1rem/1.5 var(--font); font-optical-sizing:auto; font-kerning:normal; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+  h1, h2, p { margin:0; }
+  .pg { margin:0 auto; } #p0 { max-width:440px; } #p1 { max-width:640px; } #p2 { max-width:1040px; }
+  .hide { display:none !important; }
+  .i { width:24px; height:24px; fill:currentColor; flex:none; }
+  :focus-visible { outline:3px solid var(--p); outline-offset:2px; }
+
+  /* кнопки: ripple + state layer + morph формы */
+  button, summary, .dev { -webkit-user-select:none; user-select:none; }
+  button { font:inherit; color:inherit; border:0; padding:0; background:none; cursor:pointer; position:relative; overflow:hidden; text-align:center;
+           transition:border-radius .5s var(--spring), transform .5s var(--spring), flex-grow .5s var(--spring), background .35s, color .35s, box-shadow .4s, opacity .45s var(--std), filter .45s var(--std); }
+  button::after, .dev::after, summary::after { content:""; position:absolute; inset:0; background:currentColor; opacity:0; transition:opacity .2s; pointer-events:none; }
+  button:hover::after, .dev:hover::after, summary:hover::after { opacity:.08; }
+  button:active::after, .dev:active::after, summary:active::after { opacity:.12; }
+  button:active { transform:scale(.96); }
+  .rpl { position:absolute; border-radius:50%; background:currentColor; opacity:.2; transform:scale(0); pointer-events:none; animation:rpl .65s var(--std) forwards; }
+  @keyframes rpl { to { transform:scale(1); opacity:0; } }
+  .in { display:inherit; flex-direction:inherit; align-items:inherit; justify-content:inherit; place-items:inherit; gap:inherit; width:100%; transition:opacity .2s, transform .5s var(--spring); }
+  .fo { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+  .fo > * { grid-area:1/1; opacity:0; transform:scale(.3) rotate(-60deg); transition:opacity .2s, transform .6s var(--spring); }
+  .sp { width:28px; height:28px; border-radius:50%; border:3.5px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color:currentColor; }
+  .ld { pointer-events:none; } .ld .sp { opacity:1; animation:spin .75s linear infinite; }
+  .ok .ck, .er .xx { opacity:1; transform:none; }
+  .ld .in, .ok .in, .er .in { opacity:0; transform:scale(.7); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* загрузка + snackbar */
+  .prog { position:fixed; left:0; right:0; top:env(safe-area-inset-top); height:4px; z-index:30; opacity:0; transition:opacity .3s; overflow:hidden; pointer-events:none; }
+  .busy .prog { opacity:1; }
+  .prog i { position:absolute; top:0; height:100%; border-radius:2px; background:var(--p); animation:ind 1.3s infinite cubic-bezier(.4,0,.2,1); }
+  @keyframes ind { 0% { left:-35%; width:35%; } 70%,100% { left:100%; width:35%; } }
+  .snack { position:fixed; left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); max-width:480px; margin:0 auto; padding:14px 20px; border-radius:18px; z-index:40;
+           background:var(--on); color:var(--bg); font-size:.875rem; font-weight:500; line-height:1.35; text-wrap:pretty; transform:translateY(160%); opacity:0; transition:transform .55s var(--spring), opacity .25s; pointer-events:none; }
+  .snack.on { transform:none; opacity:1; }
+
+  /* сворачивающаяся Large top app bar */
+  .app { --E:clamp(2.25rem,9vw,3.25rem); --Z:1.5rem; position:sticky; top:0; z-index:5; margin:0 -16px; padding:calc(env(safe-area-inset-top) + 10px) 20px 12px; isolation:isolate; }
+  .app::before { content:""; position:absolute; top:0; bottom:0; left:50%; width:100vw; margin-left:-50vw; z-index:-1;
+                 background:color-mix(in oklab, var(--s2) calc(var(--c) * 100%), var(--bg)); }
+  .app.s { --E:clamp(1.5rem,6.4vw,2rem); --Z:1.25rem; }
+  .big { margin:calc(40px * (1 - var(--c))) 0 0; font-weight:700; font-size:calc(var(--E) - (var(--E) - var(--Z)) * var(--c)); line-height:1.1; letter-spacing:-.025em; text-wrap:balance; overflow-wrap:anywhere; }
+  .sub { color:var(--onv); font-size:.875rem; font-weight:500; letter-spacing:.01em; margin-top:6px; max-height:calc(24px * (1 - var(--c))); opacity:max(0, calc(1 - var(--c) * 2)); overflow:hidden; font-variant-numeric:tabular-nums; }
+  .app.s .row { display:flex; align-items:center; gap:14px; }
+  .app.s .big { margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.02em; }
+  .app.s .sub { max-height:none; opacity:1; margin-top:0; }
+  .ib { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; color:var(--onv); flex:none; }
+  .ib.t { background:var(--pc); color:var(--on-pc); }
+  .ib:active { border-radius:16px; }
+
+  /* переходы между страницами */
+  .out-l { animation:outl .24s cubic-bezier(.3,0,.8,.15) forwards; } .out-r { animation:outr .24s cubic-bezier(.3,0,.8,.15) forwards; }
+  @keyframes outl { to { opacity:0; transform:translateX(-36px); } } @keyframes outr { to { opacity:0; transform:translateX(36px); } }
+  .stg { animation:pop .75s var(--spring) backwards; animation-delay:calc(var(--k, 0) * 55ms); }
+  @keyframes pop { from { opacity:0; transform:translateY(26px) scale(.94); } }
+
+  /* поиск */
+  .search { display:flex; align-items:center; gap:12px; height:60px; margin:8px 0 20px; padding:0 6px 0 20px; border-radius:30px; background:var(--s3); color:var(--onv); transition:box-shadow .25s, border-radius .5s var(--spring); }
+  .search:focus-within { box-shadow:inset 0 0 0 2px var(--p); border-radius:20px; }
+  .search input { flex:1; min-width:0; height:100%; border:0; outline:0; background:none; color:var(--on); font:inherit; font-weight:500; }
+  .search input::placeholder { color:var(--onv); font-weight:400; }
+
+  /* список */
+  .dev { position:relative; overflow:hidden; display:flex; align-items:center; gap:16px; padding:14px 16px; margin-top:3px; border-radius:6px; background:var(--s2); cursor:pointer;
+         transition:border-radius .55s var(--spring), transform .55s var(--spring), background .3s; }
+  .dev.st { animation:pop .7s var(--spring) backwards; animation-delay:calc(var(--i) * 45ms); }
+  .dev:first-child { border-radius:28px 28px 6px 6px; margin-top:0; } .dev:last-child { border-radius:6px 6px 28px 28px; } .dev:only-child { border-radius:28px; }
+  .dev:hover { background:var(--s3); } .dev:active { border-radius:28px; transform:scale(.98); }
+  .ic { width:40px; height:40px; border-radius:14px; display:grid; place-items:center; flex:none; background:var(--tc); color:var(--on-tc); transition:background .4s, color .4s, box-shadow .5s, border-radius .55s var(--spring); }
+  .ic.s { background:var(--sc); color:var(--on-sc); }
+  .av { width:52px; height:52px; border-radius:18px; display:grid; place-items:center; flex:none; background:var(--tc); color:var(--on-tc); transition:border-radius .55s var(--spring); }
+  .dev:nth-child(even) .av { border-radius:50%; background:var(--pc); color:var(--on-pc); }
+  .dev:active .av { border-radius:50%; } .dev:nth-child(even):active .av { border-radius:18px; }
+  .dev .tx { flex:1; min-width:0; }
+  .dev b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+  .dev small { display:block; color:var(--onv); font-size:.8125rem; font-weight:500; margin-top:2px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .dev > .i:last-child { color:var(--onv); }
+  .empty { padding:36px 16px; text-align:center; color:var(--onv); font-weight:500; background:var(--s2); border-radius:28px; }
+
+  /* статус и локация в списке (как в flespi) */
+  .av { position:relative; }
+  .bdg { position:absolute; right:-5px; bottom:-5px; width:18px; height:18px; border-radius:50%; background:var(--ol); border:3px solid var(--s2); transform:scale(0); transition:transform .55s var(--spring), background .4s, border-color .3s; }
+  .dev:hover .bdg { border-color:var(--s3); }
+  .bdg[data-s] { transform:scale(1); }
+  .bdg[data-s=on] { background:var(--p); }
+  .bdg[data-s=on]::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid var(--p); animation:bping 2s var(--std) infinite; }
+  @keyframes bping { from { transform:scale(1); opacity:.7; } to { transform:scale(2); opacity:0; } }
+  .mt { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .mt:empty { display:none; }
+  .mc { display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 10px 0 8px; border-radius:12px; background:var(--s4); color:var(--onv); font-size:.75rem; font-weight:600; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; transition:background .4s, color .4s; }
+  .mc .i { width:14px; height:14px; }
+  .mc .dot { width:8px; height:8px; border-radius:50%; background:var(--ol); transition:background .4s, box-shadow .4s; }
+  .mc[data-s=on] { background:var(--pc); color:var(--on-pc); }
+  .mc[data-s=on] .dot { background:var(--on-pc); box-shadow:0 0 0 3px color-mix(in srgb, var(--on-pc) 22%, transparent); }
+  .mc.lk { background:var(--sc); color:var(--on-sc); } .mc.op { background:var(--tc); color:var(--on-tc); } .mc.bad { background:var(--erc); color:var(--on-erc); }
+  .sk { display:block; width:160px; max-width:100%; height:24px; border-radius:12px; background:var(--s4); animation:skp 1.2s ease-in-out infinite; } @keyframes skp { 50% { opacity:.4; } }
+  .loc { display:flex; align-items:center; gap:6px; margin-top:8px; min-width:0; color:var(--onv); font-size:.8125rem; font-weight:500; line-height:1.3; } .loc:empty { display:none; }
+  .loc .i { width:16px; height:16px; } .loc span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .loc.no { opacity:.6; }
+
+  /* hero: замок в «печенье» */
+  .hero { --hb:var(--sc); --hf:var(--on-sc); display:grid; justify-items:center; text-align:center; padding:20px 0 28px; }
+  .hero[data-s=locked] { --hb:var(--p); --hf:var(--on-p); } .hero[data-s=open] { --hb:var(--tc); --hf:var(--on-tc); }
+  .cookie { position:relative; isolation:isolate; width:clamp(140px,46vw,190px); aspect-ratio:1; display:grid; place-items:center; }
+  .cookie::before { content:""; position:absolute; inset:-14%; z-index:-1; border-radius:50%; background:radial-gradient(closest-side, color-mix(in srgb, var(--hb) 40%, transparent), transparent); transition:background .5s; }
+  .cookie .bg { position:absolute; inset:0; width:100%; height:100%; }
+  .cookie .bg path { fill:var(--hb); transition:fill .5s; }
+  .g { position:relative; width:56%; height:56%; overflow:visible; color:var(--hf); transition:color .5s; }
+  .gs, .gl { transform-box:view-box; transform-origin:32px 32px; transition:transform .7s var(--spring), opacity .3s; }
+  .gl { transform:scale(.2) rotate(-30deg); opacity:0; }
+  [data-s=locked] .gs, [data-s=open] .gs { transform:scale(.2) rotate(30deg); opacity:0; }
+  [data-s=locked] .gl, [data-s=open] .gl { transform:none; opacity:1; }
+  .sh { transform-box:view-box; transform-origin:42px 29px; transition:transform .8s var(--spring); }
+  [data-s=open] .sh { transform:translate(0,-7px) rotate(34deg); }
+  .hero.sw2 .cookie { animation:bump .8s var(--spring); } @keyframes bump { from { transform:scale(.86); } }
+  .hero.sw2 h2, .hero.sw2 p { animation:pop .6s var(--spring) backwards; } .hero.sw2 p { animation-delay:.06s; }
+  .hero.wig .cookie { animation:wig .5s; } @keyframes wig { 20% { transform:translateX(-9px) rotate(-5deg); } 40% { transform:translateX(8px) rotate(4deg); } 60% { transform:translateX(-5px); } 80% { transform:translateX(3px); } }
+  .hero h2 { margin-top:28px; font-weight:700; font-size:clamp(1.625rem,7vw,2rem); line-height:1.15; letter-spacing:-.02em; text-wrap:balance; }
+  .hero p { margin-top:6px; color:var(--onv); font-size:.875rem; font-weight:500; text-wrap:balance; max-width:32ch; }
+
+  /* connected button group */
+  .grp { display:flex; gap:4px; margin-bottom:12px; }
+  .grp button { flex:1; min-width:0; height:100px; padding:0 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; font-weight:700; font-size:clamp(.875rem,3.9vw,1rem); line-height:1.15; letter-spacing:.005em; }
+  .grp button:active { transform:none; flex-grow:1.45; }
+  .go { background:var(--p); color:var(--on-p); border-radius:50px 14px 14px 50px; } .lk { background:var(--erc); color:var(--on-erc); border-radius:14px 50px 50px 14px; }
+  .grp button:active { border-radius:50px; }
+  .grp .i { width:28px; height:28px; }
+
+  /* плитки как в Quick Settings */
+  .qs { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,148px),1fr)); gap:8px; margin-bottom:12px; }
+  .qs button { display:flex; align-items:center; gap:12px; min-height:76px; padding:8px 14px 8px 10px; border-radius:38px; background:var(--s3); text-align:left; }
+  .qs button:active { border-radius:20px; }
+  .qs .ic { width:52px; height:52px; border-radius:50%; background:var(--pc); color:var(--on-pc); }
+  .qs button:active .ic { border-radius:16px; } .qs .w .ic { background:var(--erc); color:var(--on-erc); }
+  .qs b { display:block; font-size:.875rem; font-weight:700; line-height:1.2; text-wrap:balance; } .qs small { display:block; color:var(--onv); font-size:.75rem; font-weight:500; margin-top:1px; }
+
+  /* карточки и поля */
+  .card { background:var(--s2); border-radius:28px; padding:20px; margin-bottom:12px; }
+  .ch { display:flex; align-items:center; gap:12px; font-weight:700; line-height:1.2; margin-bottom:20px; }
+  .ch small, summary small { display:block; color:var(--onv); font-weight:500; font-size:.8125rem; margin-top:2px; }
+  .tf { position:relative; }
+  .tf label { position:absolute; left:12px; top:-9px; padding:0 4px; font-size:.75rem; font-weight:500; color:var(--onv); background:var(--s2); z-index:1; transition:color .2s; }
+  .tf input, .tf select, .tf textarea { width:100%; padding:0 16px; border:1px solid var(--ol); border-radius:16px; background:transparent; color:var(--on); font:inherit; font-weight:500; outline:0; appearance:none; transition:border-color .2s, box-shadow .2s, border-radius .4s var(--spring); }
+  .tf input, .tf select { height:56px; } .tf textarea { height:96px; padding:14px 16px; resize:vertical; }
+  .tf .mono, .tf textarea { font:500 .75rem/1.5 ui-monospace,'SF Mono',Menlo,monospace; letter-spacing:.02em; }
+  .tf.sl::after { content:""; position:absolute; right:20px; top:20px; width:7px; height:7px; border:solid var(--onv); border-width:0 2px 2px 0; transform:rotate(45deg); pointer-events:none; }
+  .tf:focus-within label { color:var(--p); }
+  .tf:focus-within input, .tf:focus-within select, .tf:focus-within textarea { border-color:var(--p); box-shadow:0 0 0 1px var(--p); border-radius:12px; }
+  .fb { width:100%; height:56px; border-radius:28px; background:var(--sc); color:var(--on-sc); font-weight:700; font-size:.9375rem; letter-spacing:.005em; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .fb.pr { background:var(--p); color:var(--on-p); }
+  .fb:active { border-radius:14px; }
+  .two { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:6px; margin-top:16px; }
+  .two .fb:first-child { border-radius:28px 10px 10px 28px; } .two .fb:last-child { border-radius:10px 28px 28px 10px; } .two .fb:active { border-radius:28px; }
+
+  /* сегментные кнопки (connected group) */
+  .seg { display:flex; gap:3px; }
+  .sg { flex:1; min-width:0; min-height:52px; padding:0 8px; display:flex; align-items:center; justify-content:center; gap:6px; background:var(--s4); color:var(--on); font-weight:600; font-size:clamp(.8125rem,3.7vw,.9375rem); line-height:1.15; border-radius:12px; }
+  .seg > .sg:first-child { border-radius:26px 12px 12px 26px; } .seg > .sg:last-child { border-radius:12px 26px 26px 12px; }
+  .seg > .sg:active, .seg > .sg.on { border-radius:26px; }
+  .seg > .sg.on { background:var(--p); color:var(--on-p); }
+  /* «Состояние»: три длинных слова в ряд («Разблокирован») — кнопки по ширине текста, шрифт чуть мельче */
+  #astate > .sg { flex:1 1 auto; padding:0 4px; font-size:clamp(.6875rem,3.1vw,.8125rem); }
+  .sg .k2 { width:0; overflow:hidden; display:grid; transition:width .45s var(--spring); } .sg .k2 .i { width:20px; height:20px; }
+  .sg.on .k2 { width:20px; }
+
+  /* фара */
+  .bm path { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; opacity:.3; transform-box:fill-box; transform-origin:left center; transform:scaleX(.45); transition:opacity .4s, transform .6s var(--spring); }
+  .bm path:nth-child(2) { transition-delay:.07s; } .bm path:nth-child(3) { transition-delay:.14s; }
+  .hl[data-on=true] .bm path { opacity:1; transform:none; }
+  .hl[data-on=true] .ic { background:var(--p); color:var(--on-p); border-radius:50%; box-shadow:0 0 0 6px color-mix(in srgb, var(--p) 22%, transparent), 0 0 30px color-mix(in srgb, var(--p) 55%, transparent); }
+
+  /* подсветка руля */
+  #lcard { transition:--cc .45s; }
+  .pv { height:14px; margin:0 8px 18px; border-radius:7px; background:var(--cc); box-shadow:0 0 24px 2px color-mix(in srgb, var(--cc) 60%, transparent); transition:opacity .4s, box-shadow .4s, background .4s; }
+  .pv.m1 { animation:blink 1.1s steps(1) infinite; } .pv.m2 { animation:breathe 2.6s ease-in-out infinite; }
+  .pv.off { opacity:.18; animation:none; box-shadow:none; background:var(--ol); }
+  @keyframes blink { 50% { opacity:.12; } } @keyframes breathe { 50% { opacity:.2; box-shadow:none; } }
+  .lbl { margin:0 8px -8px; font-size:.8125rem; font-weight:500; color:var(--onv); }
+  .cw { position:relative; } .cn { position:absolute; right:-3px; bottom:-3px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--s4); color:var(--on); font-size:.6875rem; font-weight:700; line-height:17px; text-align:center; }
+  .cws { display:grid; grid-template-columns:repeat(auto-fit, minmax(64px,1fr)); gap:16px 0; }
+  .cw { width:48px; height:48px; border-radius:50%; justify-self:center; display:grid; place-items:center; background:var(--cc2); color:var(--ck); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--on) 14%, transparent); }
+  .cw .i { transform:scale(0) rotate(-90deg); transition:transform .55s var(--spring); }
+  .cw.on { border-radius:14px; box-shadow:0 0 0 3px var(--s2), 0 0 0 5px var(--cc2); } .cw.on .i { transform:none; }
+  .cw:active { border-radius:14px; transform:scale(.88); }
+  details.dt { margin:0; }
+  details.dt summary { padding:10px 4px; font-size:.8125rem; font-weight:600; color:var(--onv); border-radius:12px; }
+  details.dt .dbody { padding:12px 0 0; }
+  details.dt .chev { width:20px; height:20px; }
+
+  /* звук */
+  .eq { margin-left:auto; display:flex; align-items:center; gap:3px; height:24px; opacity:0; transition:opacity .3s; } .eq.play { opacity:1; }
+  .eq i { width:4px; height:100%; border-radius:2px; background:var(--p); transform:scaleY(.2); }
+  .eq.al i { background:oklch(.6 .21 25); }
+  .eq.play i { animation:eq .42s ease-in-out infinite alternate; } .eq.al.play i { animation-duration:.2s; }
+  .eq i:nth-child(2) { animation-delay:.08s !important; } .eq i:nth-child(3) { animation-delay:.16s !important; } .eq i:nth-child(4) { animation-delay:.04s !important; } .eq i:nth-child(5) { animation-delay:.12s !important; }
+  @keyframes eq { to { transform:scaleY(1); } }
+  .snd { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .snd .fb { height:68px; flex-direction:column; gap:3px; padding:0 4px; font-size:.75rem; border-radius:20px; } .snd .fb.pk { background:var(--pc); color:var(--on-pc); } .snd .fb.al { background:var(--erc); color:var(--on-erc); }
+  .vol { margin-top:14px; display:grid; gap:14px; }
+  .vr { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; } .vr label { font-size:.8125rem; font-weight:600; color:var(--onv); } .vr b { font-variant-numeric:tabular-nums; }
+  .vr input[type=range] { grid-column:1 / -1; width:100%; height:32px; accent-color:var(--p); }
+
+  details.card { padding:0; interpolate-size:allow-keywords; }
+  details::details-content { block-size:0; overflow:clip; transition:block-size .5s var(--std), content-visibility .5s allow-discrete; } details[open]::details-content { block-size:auto; }
+  summary { position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; padding:16px 20px; cursor:pointer; list-style:none; font-weight:700; line-height:1.2; border-radius:28px; }
+  summary::-webkit-details-marker { display:none; }
+  summary > span:nth-child(2) { min-width:0; }
+  summary small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  summary .chev { margin-left:auto; color:var(--onv); transition:transform .55s var(--spring); } details[open] > summary .chev { transform:rotate(180deg); }
+  .dbody { display:grid; gap:20px; padding:12px 20px 20px; }
+
+  /* телеметрия */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,150px),1fr)); gap:8px; margin:0 0 12px; } .grid:empty { display:none; }
+  .tile { display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:112px; padding:16px; border-radius:28px; animation:pop .7s var(--spring) backwards; animation-delay:calc(var(--i) * 50ms); min-width:0; }
+  .tile.wide { grid-column:1/-1; min-height:0; border-radius:28px; }
+  .tile { background:var(--s3); color:var(--on); } .tile .k .i { color:var(--p); }
+  .tile.acc { background:var(--pc); color:var(--on-pc); } .tile.acc .k .i, .tile.bad .k .i { color:inherit; }
+  .tile.sec { display:none; } #tele.all .tile.sec { display:flex; }
+  .tile.bad { background:var(--erc); color:var(--on-erc); }
+  .tile .k { display:flex; align-items:center; gap:8px; font-size:.8125rem; font-weight:500; opacity:.88; line-height:1.2; } .tile .k .i { width:20px; height:20px; }
+  .tile .v { font-size:clamp(1.25rem,6.2vw,1.625rem); font-weight:700; line-height:1.1; letter-spacing:-.015em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .tile.txt .v { font-size:clamp(1rem,4.6vw,1.1875rem); line-height:1.2; letter-spacing:-.005em; }
+  .tile.wide .v { font-size:1.0625rem; font-weight:600; letter-spacing:0; }
+  #addr { display:block; font-weight:700; font-size:1.0625rem; line-height:1.25; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 35%, transparent); }
+  .a2 { margin-top:4px; font-size:.875rem; font-weight:500; line-height:1.35; } .a3 { margin-top:2px; font-size:.8125rem; font-weight:500; line-height:1.35; opacity:.72; }
+  .coo { margin-top:6px; font-size:.75rem; font-weight:500; letter-spacing:.02em; opacity:.6; font-variant-numeric:tabular-nums; }
+  .a2:empty, .a3:empty, .coo:empty { display:none; } .a2:not(:empty), .a3:not(:empty), .coo:not(:empty) { animation:pop .55s var(--spring) backwards; }
+  .tile a { color:inherit; text-underline-offset:3px; text-decoration-thickness:1.5px; }
+  .bar { display:block; height:10px; margin-top:12px; border-radius:5px; overflow:hidden; background:color-mix(in srgb, currentColor 20%, transparent); }
+  .bar b { display:block; height:100%; border-radius:5px; background:currentColor; animation:fill 1.1s var(--spring) .25s backwards; } @keyframes fill { from { width:0; } }
+
+  /* тема */
+  .sws { display:grid; grid-template-columns:repeat(auto-fit, minmax(64px,1fr)); gap:16px 0; }
+  .sw { width:48px; height:48px; justify-self:center; border-radius:50%; background:oklch(.62 .17 var(--sh)); color:#fff; display:grid; place-items:center; }
+  .sw .i { transform:scale(0) rotate(-90deg); transition:transform .6s var(--spring); }
+  .sw.on { border-radius:18px; } .sw.on .i { transform:none; }
+  .logc { margin-top:12px; }
+  .logc pre { margin:0; max-height:260px; overflow:auto; white-space:pre-wrap; word-break:break-all; color:var(--onv); font:500 .75rem/1.55 ui-monospace,'SF Mono',Menlo,monospace; }
+
+  /* вход */
+  #p0 { min-height:calc(100svh - 16px); display:flex; flex-direction:column; justify-content:center; padding:calc(env(safe-area-inset-top) + 16px) 0 8px; }
+  .hero.lh { padding-top:0; } .hero.lh h2 { margin-top:20px; }
+  .cookie.sm { width:clamp(112px,34vw,140px); } .hero.lh .bg { animation:spin 40s linear infinite; }
+  .kk { position:relative; width:46%; height:46%; color:var(--hf); }
+  .tf.pw input { padding-right:56px; } .eye { position:absolute; right:4px; top:4px; color:var(--onv); }
+  .eye .sl { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-dasharray:24; stroke-dashoffset:0; transition:stroke-dashoffset .45s var(--spring); } .eye.vis .sl { stroke-dashoffset:24; }
+  .note { display:flex; gap:10px; margin-top:16px; color:var(--onv); font-size:.8125rem; line-height:1.4; font-weight:500; text-wrap:pretty; } .note .i { width:18px; height:18px; margin-top:1px; }
+  #lgc.shk { animation:shk .5s; } @keyframes shk { 20% { transform:translateX(-10px); } 40% { transform:translateX(9px); } 60% { transform:translateX(-6px); } 80% { transform:translateX(3px); } }
+  .app .tr { position:absolute; top:calc(env(safe-area-inset-top) + 10px); right:14px; }
+
+  /* связь с самокатом */
+  .chip { display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 14px 0 12px; margin-top:16px; border-radius:16px; background:var(--s3); color:var(--onv); font-size:.8125rem; font-weight:600; transition:background .4s, color .4s; }
+  .chip.pp { animation:pop .6s var(--spring); }
+  .chip .dot { width:8px; height:8px; border-radius:50%; background:var(--ol); transition:background .4s, box-shadow .4s; }
+  .chip[data-s=c] .dot { background:var(--p); animation:dp 1s ease-in-out infinite; } @keyframes dp { 50% { transform:scale(1.7); opacity:.45; } }
+  .chip[data-s=on] { background:var(--pc); color:var(--on-pc); } .chip[data-s=on] .dot { background:var(--on-pc); box-shadow:0 0 0 4px color-mix(in srgb, var(--on-pc) 22%, transparent); }
+  .chip[data-s=off] { background:var(--erc); color:var(--on-erc); } .chip[data-s=off] .dot { background:var(--on-erc); }
+  .grp, .fnl { transition:opacity .5s var(--std), filter .5s var(--std); }
+  #p2.nc .grp, #p2.nc .fnl, #p2.nc #battery, #p2.nc #reboot { opacity:.38; filter:grayscale(1); pointer-events:none; }
+  .v.chg { animation:chg .55s var(--spring); } @keyframes chg { from { opacity:.25; transform:translateY(8px); } }
+
+  /* карта (Leaflet) */
+  .map { width:100%; height:clamp(180px,50vw,260px); margin-top:14px; border-radius:22px; overflow:hidden; isolation:isolate; background:var(--s3); }
+  .leaflet-container { font:inherit; font-size:.75rem; background:var(--s3); }
+  .leaflet-bar { border:0 !important; border-radius:18px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.25) !important; }
+  .leaflet-bar a { width:38px; height:38px; line-height:38px; background:var(--s2); color:var(--on); text-decoration:none; border-bottom:1px solid color-mix(in srgb, var(--ol) 40%, transparent); }
+  .leaflet-bar a:hover { background:var(--s3); color:var(--on); }
+  .leaflet-control-attribution { background:color-mix(in srgb, var(--bg) 78%, transparent) !important; color:var(--onv) !important; border-radius:10px 0 0 0; }
+  .leaflet-control-attribution a { color:var(--p) !important; }
+  @media (prefers-color-scheme: dark) { .leaflet-tile-pane { filter:brightness(.78) saturate(.8) contrast(1.05); } }
+  .mk i { display:block; position:relative; width:22px; height:22px; border-radius:50%; background:#dc2626; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .mk i::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid #dc2626; animation:ping 1.8s var(--std) infinite; } @keyframes ping { from { transform:scale(1); opacity:.8; } to { transform:scale(2.6); opacity:0; } }
+
+  /* сгруппированные разделы (аккордеон) */
+  .fnl { display:grid; gap:3px; margin-bottom:12px; }
+  details.fn { background:var(--s2); border-radius:6px; overflow:hidden; interpolate-size:allow-keywords; transition:border-radius .55s var(--spring); }
+  .fnl > .fn:first-child { border-radius:28px 28px 6px 6px; } .fnl > .fn:last-child { border-radius:6px 6px 28px 28px; }
+  .fnl > .fn[open] { border-radius:28px; }
+  .fn > summary { border-radius:0; }
+  .fn .dbody { gap:18px; } .fn .dbody > .pv { margin:0 8px; } .fn .dbody > .cws, .fn .dbody > .two { margin:0; }
+  .eq + .chev { margin-left:0; }
+  .tmore { margin-bottom:12px; background:var(--s3); color:var(--on); font-size:.875rem; } #tele:empty + .tmore { display:none; }
+  .tmore .chev2 { transition:transform .55s var(--spring); } .tmore.open .chev2 { transform:rotate(180deg); }
+
+  /* переключатель M3 + строка настройки */
+  .opt { display:flex; align-items:center; gap:12px; margin-top:24px; padding-top:20px; border-top:1px solid color-mix(in srgb, var(--ol) 28%, transparent); font-weight:700; line-height:1.2; }
+  .opt small { display:block; color:var(--onv); font-weight:500; font-size:.8125rem; margin-top:2px; }
+  .opt > span:nth-child(2) { min-width:0; flex:1; }
+  .swt { width:52px; height:32px; border-radius:16px; flex:none; background:var(--s4); box-shadow:inset 0 0 0 2px var(--ol); transition:background .35s, box-shadow .35s; }
+  .swt:active { transform:none; }
+  .swt i { position:absolute; left:8px; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:50%; background:var(--ol); transition:transform .55s var(--spring), width .4s var(--spring), height .4s var(--spring), margin .4s var(--spring), background .3s; }
+  .swt:active i { width:28px; height:28px; margin-top:-14px; }
+  .swt[aria-checked=true] { background:var(--p); box-shadow:none; }
+  .swt[aria-checked=true] i { width:24px; height:24px; margin-top:-12px; background:var(--on-p); transform:translateX(16px); }
+  .swt[aria-checked=true]:active i { width:28px; height:28px; margin-top:-14px; transform:translateX(12px); }
+
+  /* переключатель языка */
+  .lang { --li:0; position:relative; display:inline-grid; grid-template-columns:repeat(3,40px); padding:3px; border-radius:22px; background:var(--s3); isolation:isolate; }
+  .lang::before { content:""; position:absolute; left:3px; top:3px; width:40px; height:34px; border-radius:17px; background:var(--p); z-index:-1; transform:translateX(calc(var(--li) * 40px)); transition:transform .6s var(--spring), background .4s; }
+  .lang button { height:34px; border-radius:17px; font-size:.75rem; font-weight:700; letter-spacing:.04em; color:var(--onv); transition:color .35s, transform .5s var(--spring); }
+  .lang button.on { color:var(--on-p); }
+  #p0 { position:relative; } #p0 > .lang { position:absolute; top:calc(env(safe-area-inset-top) + 8px); right:0; }
+  .app > .lang { position:absolute; top:calc(env(safe-area-inset-top) + 14px); right:70px; }
+
+  /* карта и шиты */
+  #p1 { position:fixed; inset:0; max-width:none; margin:0; z-index:3; background:var(--bg); overflow:hidden; }
+  #gmap { position:absolute; inset:0; isolation:isolate; }
+  .fab { position:absolute; z-index:6; min-width:56px; height:56px; border-radius:20px; display:grid; place-items:center; background:var(--s1); color:var(--on); box-shadow:0 2px 10px rgba(0,0,0,.22), 0 0 0 1px color-mix(in srgb, var(--ol) 18%, transparent); }
+  .fab:active { border-radius:28px; }
+  .fab.tl { left:16px; top:calc(env(safe-area-inset-top) + 16px); }
+  .gb { position:absolute; z-index:6; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 16px); display:flex; align-items:center; justify-content:space-between; gap:12px; transition:transform .55s var(--spring), opacity .3s; }
+  .gb .fab { position:relative; }
+  #p1.sel .gb { transform:translateY(160%); opacity:0; pointer-events:none; }
+  .fab.ext { flex:1; max-width:260px; display:flex; gap:10px; padding:0 20px; background:var(--p); color:var(--on-p); border-radius:28px; font-weight:700; font-size:1.0625rem; justify-content:center; }
+  .fab.ext b { min-width:26px; height:26px; padding:0 8px; border-radius:13px; display:grid; place-items:center; background:var(--on-p); color:var(--p); font-size:.8125rem; } .fab.ext b:empty { display:none; }
+  .scrim { position:absolute; inset:0; z-index:7; background:rgba(0,0,0,.4); opacity:0; pointer-events:none; transition:opacity .35s; } .scrim.on { opacity:1; pointer-events:auto; }
+  .sheet { position:absolute; z-index:8; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); margin:0 auto; max-width:640px; background:var(--s1); border-radius:28px; padding:12px 16px 16px; max-height:calc(86svh - 12px - env(safe-area-inset-bottom)); display:flex; flex-direction:column; box-shadow:0 -4px 24px rgba(0,0,0,.25); transform:translateY(calc(100% + 48px + env(safe-area-inset-bottom))); visibility:hidden; transition:transform .55s var(--spring), visibility 0s .55s; }
+  .sheet.on { transform:none; visibility:visible; transition:transform .55s var(--spring), visibility 0s; }
+  .sheet.tall::before { content:""; width:32px; height:4px; border-radius:2px; background:var(--ol); opacity:.5; margin:0 auto 8px; }
+  .sh-t { display:flex; align-items:center; gap:12px; padding:0 0 12px; font-weight:700; font-size:1.375rem; line-height:1.2; } .sh-t small { display:block; font-size:.8125rem; font-weight:500; color:var(--onv); margin-top:2px; } .sh-t .ib { margin-left:auto; }
+  .sbody { overflow:auto; min-height:0; overscroll-behavior:contain; }
+  .acc { display:flex; align-items:center; gap:12px; padding:10px 8px 10px 16px; border-radius:20px; background:var(--s3); margin-bottom:8px; cursor:pointer; transition:background .3s, box-shadow .3s; }
+  .acc.on { background:color-mix(in srgb, var(--p) 16%, var(--s3)); box-shadow:inset 0 0 0 2px var(--p); }
+  .acc .tx { flex:1; min-width:0; font-weight:700; line-height:1.2; } .acc .tx b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acc small { display:block; color:var(--onv); font-weight:500; font-size:.8125rem; margin-top:2px; }
+  .acc .ck { width:24px; height:24px; color:var(--p); flex:none; } .acc:not(.on) .ck { visibility:hidden; }
+  .acc .ib { width:40px; height:40px; background:transparent; color:var(--onv); flex:none; }
+  .sact { display:flex; gap:8px; margin-top:12px; } .sact .fb { flex:1; } .sact .ib { width:56px; height:56px; background:var(--s3); color:var(--on); }
+  #sdev .dev { cursor:default; border-radius:24px; } #sdev .dev:hover { background:var(--s2); }
+  #slist .search { margin:0 0 12px; }
+  .gp { background:none; border:0; }
+  .pin { position:relative; width:46px; height:46px; border-radius:16px; display:grid; place-items:center; background:var(--p); color:var(--on-p); border:2px solid var(--bg); box-shadow:0 3px 10px rgba(0,0,0,.35); transform-origin:50% 100%; transition:transform .45s var(--spring), box-shadow .3s; }
+  .pin::after { content:""; position:absolute; left:50%; bottom:-7px; width:12px; height:12px; background:inherit; border-right:2px solid var(--bg); border-bottom:2px solid var(--bg); transform:translateX(-50%) rotate(45deg); border-radius:0 0 4px 0; z-index:-1; }
+  .pin .i { width:24px; height:24px; margin-top:-6px; }
+  .pin .pb { position:absolute; left:11px; right:11px; bottom:6px; height:4px; border-radius:2px; background:color-mix(in srgb, currentColor 28%, transparent); overflow:hidden; } .pin .pb b { display:block; height:100%; background:currentColor; border-radius:2px; }
+  .pin.off { background:var(--s4); color:var(--onv); } .pin.low { background:var(--erc); color:var(--on-erc); }
+  @keyframes selpulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb, var(--p) 55%, transparent), 0 4px 14px rgba(0,0,0,.4); } 100% { box-shadow:0 0 0 22px transparent, 0 4px 14px rgba(0,0,0,.4); } }
+  .pin.sel { animation:selpulse 1.4s ease-out infinite; }
+  .pin.sel { transform:scale(1.25); box-shadow:0 0 0 5px color-mix(in srgb, var(--p) 35%, transparent), 0 4px 14px rgba(0,0,0,.4); }
+  .cl { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--on); color:var(--bg); font-weight:700; font-size:1.125rem; border:3px solid var(--bg); box-shadow:0 3px 10px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; }
+  .me { width:20px; height:20px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 8px rgba(37,99,235,.2), 0 2px 6px rgba(0,0,0,.3); }
+
+  .fab.tr2 { right:16px; top:calc(env(safe-area-inset-top) + 16px); }
+  .fab.tr2 b { position:absolute; top:6px; right:6px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; display:grid; place-items:center; background:var(--p); color:var(--on-p); font-size:.6875rem; } .fab.tr2 b:empty { display:none; }
+  .fab.on { background:var(--pc); color:var(--on-pc); } .fab.seek .i { animation:spin 1s linear infinite; }
+  .leaflet-bottom.leaflet-right { bottom:calc(92px + env(safe-area-inset-bottom)); }
+  .scan { position:absolute; inset:0; z-index:20; background:#000; display:none; } .scan.on { display:block; }
+  .scan video { width:100%; height:100%; object-fit:cover; }
+  .sfr { position:absolute; left:50%; top:44%; width:min(70vw,300px); aspect-ratio:1; transform:translate(-50%,-50%); border-radius:28px; border:3px solid #fff; box-shadow:0 0 0 100vmax rgba(0,0,0,.55); }
+  .sfr { overflow:hidden; transition:border-color .12s, transform .12s; }
+  .sfr::after { content:""; position:absolute; left:8%; right:8%; top:0; height:3px; border-radius:2px; background:linear-gradient(90deg, transparent, #fff, transparent); box-shadow:0 0 14px 2px rgba(255,255,255,.7); animation:scanline 1.4s ease-in-out infinite alternate; }
+  @keyframes scanline { from { top:6%; } to { top:94%; } }
+  .sfr.ok { border-color:#34d399; transform:translate(-50%,-50%) scale(1.06); }
+  .sfr.ok::after { animation:none; opacity:0; }
+  .scan.on .sfr { animation:sfin .25s ease-out; }
+  @keyframes sfin { from { opacity:0; transform:translate(-50%,-50%) scale(1.15); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+  .scan p { position:absolute; left:24px; right:24px; top:calc(44% + min(35vw,150px) + 28px); text-align:center; color:#fff; font-weight:600; }
+  .sxq { position:absolute; left:16px; top:calc(env(safe-area-inset-top) + 16px); background:rgba(255,255,255,.18); color:#fff; }
+
+  /* адаптив: планшет и десктоп */
+  .rc { min-width:0; }
+  @media (min-width:900px) {
+    #p2 .cols { display:grid; grid-template-columns:minmax(0,400px) minmax(0,1fr); gap:32px; align-items:start; }
+    .tile { min-height:120px; }
+  }
+  @media (min-width:900px) and (min-height:780px) { .lc { position:sticky; top:104px; } }
+  @media (max-width:360px) { body { padding-inline:12px; } .app { margin-inline:-12px; padding-inline:16px; } .card { padding:16px; } .dbody { padding-inline:16px; } summary { padding-inline:16px; } .grp button { height:92px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+  /* поиск: фильтры и сортировка (п.«идеи») */
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:0 0 12px; scrollbar-width:none; } .chips::-webkit-scrollbar { display:none; }
+  .chips button { flex:none; height:36px; padding:0 14px; border-radius:12px; background:var(--s3); color:var(--onv); font-size:.8125rem; font-weight:600; }
+  .chips button.on { background:var(--pc); color:var(--on-pc); }
+  .chips i { flex:none; width:1px; margin:6px 2px; background:var(--ol); opacity:.4; }
+  .sfl { left:auto; right:16px; } .sfl.on { background:#fff; color:#000; }
+  /* iOS зумит страницу при фокусе в полях со шрифтом меньше 16px (п.14) */
+  @media (hover:none) and (pointer:coarse) { .tf input, .tf select, .tf textarea, .tf .mono, .search input { font-size:16px !important; } }
+  /* reduced motion: вместо замершего кольца спиннер и полоска мягко пульсируют без вращения (п.19) */
+  @keyframes pulse { 50% { opacity:.35; } }
+  /* правки шторок и списка */
+  .sheet > .sh-t, .sheet > .search, .sheet > .chips { flex:none; }   /* раньше строка фильтров сжималась и обрезалась списком */
+  .chips { margin:0 -16px; padding:0 16px 12px; scroll-padding-inline:16px; }
+  .sbody { scrollbar-width:none; } .sbody::-webkit-scrollbar { display:none; }
+  .av, .dev:nth-child(even) .av { border-radius:18px; background:var(--pc); color:var(--on-pc); }
+  .dev:active .av, .dev:nth-child(even):active .av { border-radius:50%; }
+  .dev[data-st=off] .av { background:var(--s4); color:var(--onv); }
+  .dev[data-st=low] .av { background:var(--erc); color:var(--on-erc); }
+  .fab.tr2 b { top:7px; right:7px; box-shadow:0 0 0 2px var(--s1); }
+  @media (prefers-reduced-motion: reduce) {
+    .ld .sp, .prog i { animation:pulse 1.2s ease-in-out infinite !important; animation-duration:1.2s !important; animation-iteration-count:infinite !important; }
+    .prog i { left:0 !important; width:100% !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="prog" aria-hidden="true"><i></i></div>
+<div class="snack" id="snack" role="status"></div>
+
+<!-- иконки -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+  <symbol id="i-scooter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 18h9M19 15.5L16.5 5M14.5 5h4"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM9 8V6a3 3 0 0 1 6 0v2H9z"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9a3.1 3.1 0 0 1 6.2 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm0 12H6V10h12v10z"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.34C7 21.4 7.6 22 8.33 22h7.34c.73 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.3 8.8l1.46 1.46A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.3-8.8L5.24 7.74A8 8 0 0 0 12 20v3l4-4-4-4v3z"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A7 7 0 1 1 7.58 6.58L6.17 5.17a9 9 0 1 0 11.66 0z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1zm3-19a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="m20.38 8.57-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M21 6H3a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 10H3V8h2v4h2V8h2v4h2V8h2v4h2V8h2v4h2V8h2v8z"/></symbol>
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M15 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0zm-4-8a1 1 0 0 1 2 0h-1v1h1v2h-1v1h1v2h-2V5z"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 22h20V2z"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><path d="M15.73 3H8.27L3 8.27v7.46L8.27 21h7.46L21 15.73V8.27L15.73 3zM12 17.3a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm1-4.3h-2V7h2v6z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></symbol>
+</svg>
+
+<!-- Страница 0: вход -->
+<div id="p0" class="pg hide">
+  <div class="lang"></div>
+  <div class="hero lh" style="--hb:var(--pc);--hf:var(--on-pc)">
+    <div class="cookie sm"><svg class="bg" viewBox="0 0 200 200" aria-hidden="true"><path id="ck0"/></svg><svg class="i kk"><use href="#i-key"/></svg></div>
+    <h2>Вход</h2>
+    <p>Введите токен flespi, чтобы управлять самокатами</p>
+  </div>
+  <div class="card" id="lgc">
+    <div class="tf pw">
+      <label for="tok">Flespi токен</label>
+      <input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button class="ib eye" id="eye" type="button" aria-label="Показать токен"><svg class="i" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path class="sl" d="M4 4l16 16"/></svg></button>
+    </div>
+    <div class="tf" style="margin-top:20px">
+      <label for="accname">Название (необязательно)</label>
+      <input id="accname" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    </div>
+    <button class="fb pr" id="login" style="margin-top:20px">Войти</button>
+    <button class="fb" id="lcancel" style="margin-top:8px;display:none">Отмена</button>
+    <p class="note"><svg class="i"><use href="#i-lock"/></svg><span>Токены хранятся только в этом браузере и отправляются только на flespi.io.</span></p>
+  </div>
+</div>
+
+<!-- Страница 1: карта -->
+<div id="p1" class="pg hide">
+  <div id="gmap"></div>
+  <button class="fab tl" id="menub" aria-label="Меню"><svg class="i"><use href="#i-menu"/></svg></button>
+  <button class="fab tr2" id="listb" aria-label="Список"><svg class="i"><use href="#i-list"/></svg><b id="lbn"></b></button>
+  <div class="gb">
+    <button class="fab act" id="load" aria-label="Обновить список"><svg class="i"><use href="#i-refresh"/></svg></button>
+    <button class="fab ext" id="scanb"><svg class="i"><use href="#i-qr"/></svg><span>Сканировать</span></button>
+    <button class="fab" id="locb" aria-label="Моё местоположение"><svg class="i"><use href="#i-locate"/></svg></button>
+  </div>
+  <div class="scan" id="scan" role="dialog" aria-modal="true" aria-label="Сканировать"><video id="scv" playsinline muted></video><div class="sfr"></div><p>Наведите камеру на QR-код</p><button class="ib sxq" id="scx" aria-label="Закрыть"><svg class="i"><use href="#i-close"/></svg></button><button class="ib sxq sfl hide" id="sfl" aria-label="Фонарик" aria-pressed="false"><svg class="i"><use href="#i-bulb"/></svg></button></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sdev" role="dialog" aria-label="Самокат"></div>
+  <div class="sheet tall" id="slist" role="dialog" aria-modal="true" aria-label="Самокаты">
+    <div class="sh-t"><span>Самокаты<small id="count"></small></span><button class="ib sx" aria-label="Закрыть"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="filter" placeholder="Поиск" autocomplete="off" enterkeyhint="search"></div>
+    <div class="chips" id="chips"><button type="button" data-f="">Все</button><button type="button" data-f="low">Мало заряда</button><button type="button" data-f="off">Офлайн</button><i></i><button type="button" data-s="bat">По заряду</button><button type="button" data-s="dist">Рядом</button></div>
+    <div class="sbody"><div id="list"></div></div>
+  </div>
+  <div class="sheet tall" id="smenu" role="dialog" aria-modal="true" aria-label="Меню">
+    <div class="sh-t"><span>Меню</span><button class="ib sx" aria-label="Закрыть"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="sbody" id="menubody">
+  <div class="card" style="margin-top:20px">
+    <div class="ch"><span class="ic s"><svg class="i"><use href="#i-key"/></svg></span>Аккаунты</div>
+    <div id="accl"></div>
+    <button class="fb" id="accadd" style="margin-top:4px">Добавить токен</button>
+  </div>
+  <div class="card hide" id="instc">
+    <div class="ch"><span class="ic s"><svg class="i"><use href="#i-install"/></svg></span>Приложение</div>
+    <button class="fb pr" id="instb"><svg class="i"><use href="#i-install"/></svg>Установить приложение</button>
+  </div>
+  <div class="card">
+    <div class="ch"><span class="ic s"><svg class="i"><use href="#i-palette"/></svg></span>Цвет темы</div>
+    <div class="sws" id="sws"></div>
+    <div class="opt">
+      <span class="ic s"><svg class="i"><use href="#i-eye"/></svg></span>
+      <span>Показывать IMEI<small>В списке и на экране самоката</small></span>
+      <button class="swt" id="imei" role="switch" aria-checked="false" aria-label="Показывать IMEI"><i></i></button>
+    </div>
+  </div>
+
+      <div class="card"><div class="ch"><span class="ic s"><svg class="i"><use href="#i-palette"/></svg></span>Язык</div><div class="lang"></div></div>
+      <button class="fb" id="logout" style="margin-bottom:12px"><svg class="i"><use href="#i-logout"/></svg>Выйти</button>
+  <details class="card logc" id="logc">
+    <summary>
+      <span class="ic s"><svg class="i"><use href="#i-report"/></svg></span>
+      <span>Журнал<small id="lp">Готов.</small></span>
+      <svg class="i chev"><use href="#i-more"/></svg>
+    </summary>
+    <div class="dbody"><pre id="log">Готов.</pre></div>
+  </details>
+    </div>
+  </div>
+</div>
+
+<!-- Страница 2: управление -->
+<div id="p2" class="pg hide">
+  <header class="app s">
+    <div class="row">
+      <button class="ib t" id="back" aria-label="Назад"><svg class="i"><use href="#i-back"/></svg></button>
+      <div style="min-width:0"><h1 class="big" id="dname"></h1><div class="sub" id="dinfo"></div></div>
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="lc">
+      <div class="hero" id="hero">
+        <div class="cookie">
+          <svg class="bg" viewBox="0 0 200 200" aria-hidden="true"><path id="cookie"/></svg>
+          <svg class="g" viewBox="0 0 64 64" aria-hidden="true">
+            <g class="gs"><use href="#i-scooter" x="12" y="12" width="40" height="40"/></g>
+            <g class="gl">
+              <path class="sh" d="M22 29V21a10 10 0 0 1 20 0v8" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+              <rect x="14" y="28" width="36" height="27" rx="9" fill="currentColor"/>
+              <circle cx="32" cy="38.5" r="3.8" style="fill:var(--hb);transition:fill .5s"/>
+              <rect x="30.4" y="40" width="3.2" height="8" rx="1.6" style="fill:var(--hb);transition:fill .5s"/>
+            </g>
+          </svg>
+        </div>
+        <h2 id="hs"></h2>
+        <p id="hh"></p>
+        <div class="chip" id="chip" data-s="c"><i class="dot"></i><span id="chipt">Подключение…</span></div>
+      </div>
+
+      <div class="grp">
+        <button class="go act" id="unlock"><svg class="i"><use href="#i-unlock"/></svg>Разблокировать</button>
+        <button class="lk act" id="dolock"><svg class="i"><use href="#i-lock"/></svg>Заблокировать</button>
+      </div>
+
+      <div class="qs">
+        <button class="act" id="battery"><span class="ic"><svg class="i"><use href="#i-battery"/></svg></span><span><b>Крышка АКБ</b><small>Открыть</small></span></button>
+        <button class="act" id="status"><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><span><b>Телеметрия</b><small>Статус</small></span></button>
+        <button class="act" id="refresh"><span class="ic"><svg class="i"><use href="#i-sync"/></svg></span><span><b>Свежие данные</b><small>Запросить</small></span></button>
+        <button class="act w" id="reboot"><span class="ic"><svg class="i"><use href="#i-power"/></svg></span><span><b>IoT</b><small>Перезагрузить</small></span></button>
+      </div>
+    </div>
+
+    <div class="rc">
+      <div id="tele" class="grid"></div>
+      <button class="fb tmore" id="tmore"><span id="tmoret">Все показания</span><svg class="i chev2"><use href="#i-more"/></svg></button>
+
+      <div class="fnl">
+        <details class="fn hl" name="fn" id="hlc" data-on="">
+          <summary>
+            <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a6 6 0 0 1 6-6h2v12H9a6 6 0 0 1-6-6z"/><g class="bm"><path d="M15 8h6"/><path d="M15 12h6"/><path d="M15 16h6"/></g></svg></span>
+            <span>Фара<small id="hls">Включить или выключить</small></span>
+            <svg class="i chev"><use href="#i-more"/></svg>
+          </summary>
+          <div class="dbody">
+            <div class="seg">
+              <button class="sg act" id="hlon"><span class="k2"><svg class="i"><use href="#i-check"/></svg></span>Включить</button>
+              <button class="sg act" id="hloff"><span class="k2"><svg class="i"><use href="#i-check"/></svg></span>Выключить</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="fn hl" name="fn" id="tgc" data-on="">
+          <summary>
+            <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h6l4 5v3l-3 8h-4l1-6H8a3 3 0 0 1-3-3V7a3 3 0 0 1 2-3z"/></svg></span>
+            <span>Курок газа<small id="tgs">Включить или выключить</small></span>
+            <svg class="i chev"><use href="#i-more"/></svg>
+          </summary>
+          <div class="dbody">
+            <div class="seg">
+              <button class="sg act" id="tgon"><span class="k2"><svg class="i"><use href="#i-check"/></svg></span>Включить</button>
+              <button class="sg act" id="tgoff"><span class="k2"><svg class="i"><use href="#i-check"/></svg></span>Выключить</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="fn" name="fn" id="lcard">
+          <summary>
+            <span class="ic"><svg class="i"><use href="#i-bulb"/></svg></span>
+            <span>Подсветка руля<small id="lcname"></small></span>
+            <svg class="i chev"><use href="#i-more"/></svg>
+          </summary>
+          <div class="dbody">
+            <div class="lbl">Состояние</div>
+            <div class="seg" id="astate"></div>
+            <div class="pv m0" id="pv"></div>
+            <div class="lbl">Цвет</div>
+            <div class="cws" id="lcolors"></div>
+            <div class="lbl">Режим</div>
+            <div class="seg" id="lmodes"></div>
+            <div class="lbl">Яркость</div>
+            <div class="seg" id="lbright"></div>
+            <div class="two">
+              <button class="fb pr act" id="lsend">Применить</button>
+              <button class="fb" id="lreset">Сбросить</button>
+            </div>
+            <details class="dt">
+              <summary>Значение вручную<svg class="i chev"><use href="#i-more"/></svg></summary>
+              <div class="dbody">
+                <div class="tf"><label for="lamb">ambient_modes</label><input id="lamb" class="mono" placeholder="431&amp;236&amp;431" autocomplete="off" spellcheck="false"></div>
+                <button class="fb act" id="lraw">Отправить значение</button>
+              </div>
+            </details>
+          </div>
+        </details>
+
+        <details class="fn" name="fn">
+          <summary>
+            <span class="ic"><svg class="i"><use href="#i-volume"/></svg></span>
+            <span>Звук<small>Сигналы и громкость</small></span>
+            <span class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <svg class="i chev"><use href="#i-more"/></svg>
+          </summary>
+          <div class="dbody">
+            <div class="snd">
+              <button class="fb act" id="vgeo"><svg class="i"><use href="#i-warn"/></svg>Нарастающий</button>
+              <button class="fb act pk" id="vfind"><svg class="i"><use href="#i-bell"/></svg>Найти</button>
+              <button class="fb act al" id="vlow"><svg class="i"><use href="#i-volume"/></svg>Серия гудков</button>
+            </div>
+            <div class="vol">
+              <div class="vr"><label for="nvol">Обычная громкость</label><b id="nvv">7</b><input type="range" id="nvol" min="0" max="7" step="1" value="7"></div>
+              <div class="vr"><label for="avol">Громкость тревоги</label><b id="avv">7</b><input type="range" id="avol" min="0" max="7" step="1" value="7"></div>
+              <button class="fb pr" id="vapply"><svg class="i"><use href="#i-volume"/></svg>Применить громкость</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="fn" name="fn">
+          <summary>
+            <span class="ic s"><svg class="i"><use href="#i-tune"/></svg></span>
+            <span>Расширенно<small>Любая настройка</small></span>
+            <svg class="i chev"><use href="#i-more"/></svg>
+          </summary>
+          <div class="dbody">
+            <div class="tf sl"><label for="advname">Команда</label><select id="advname"></select></div>
+            <div class="tf"><label for="advjson">Параметры (JSON)</label><textarea id="advjson" spellcheck="false"></textarea></div>
+            <button class="fb act" id="advsend">Отправить</button>
+          </div>
+        </details>
+      </div>
+
+      <details class="card logc" id="rawc">
+        <summary>
+          <span class="ic s"><svg class="i"><use href="#i-chart"/></svg></span>
+          <span>Все параметры<small id="rawn">Сырая телеметрия из flespi</small></span>
+          <svg class="i chev"><use href="#i-more"/></svg>
+        </summary>
+        <div class="dbody">
+          <button class="fb act" id="rawcopy">Скопировать всё</button>
+          <pre id="raw">Нажмите «Телеметрия»</pre>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://flespi.io/gw/devices';
+// Провайдеры вынесены сюда: для коммерческого сервиса проверь условия Esri-тайлов и публичного Nominatim и при необходимости замени
+// (и добавь новый хост в CSP в <head>).
+const TILES = { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', max: 19, native: 17, attr: 'Tiles &copy; Esri' };   // native — последний уровень, где у Esri есть улицы; ближе картинка растягивается, а не пропадает
+const NOMINATIM = 'https://nominatim.openstreetmap.org';
+// если вдруг наоборот (1 = блок.), поменяй местами:
+const UNLOCK_VALUE = 0, LOCK_VALUE = 1;
+
+const $ = id => document.getElementById(id);
+/* ───────── Системная «Назад»: слои экранов и шторок через history ───────── */
+const LAY = [], LAYQ = []; let laySkip = 0;
+const layPush = l => { LAY.push(l); history.pushState({ l: l.name }, ''); };
+function lay(name, close) {
+  if (LAY.some(l => l.name === name) || LAYQ.some(l => l.name === name)) return;
+  const l = { name, close }; laySkip ? LAYQ.push(l) : layPush(l);   // пока идёт history.go(-n), новый слой ждёт
+}
+function unlay(name) {
+  const i = LAY.findIndex(l => l.name === name);
+  if (i < 0) { const j = LAYQ.findIndex(l => l.name === name); if (j >= 0) LAYQ.splice(j, 1); return; }
+  const n = LAY.length - i; LAY.splice(i); laySkip++; history.go(-n);
+}
+addEventListener('popstate', () => {
+  if (laySkip) { if (!--laySkip) LAYQ.splice(0).forEach(layPush); return; }
+  const l = LAY.pop(); if (l) { l.close(); syncOv(); }
+});
+/* ───────── Языки: RU / EN / NO ───────── */
+const DICT = [["Приложение","App","Appen"],["Установить приложение","Install app","Installer appen"],["Приложение установлено","App installed","Appen er installert"],["Вход","Sign in","Logg inn"],["Введите токен flespi, чтобы управлять самокатами","Enter your flespi token to control your scooters","Skriv inn flespi-tokenet for å styre scooterne"],["Flespi токен","Flespi token","Flespi-token"],["Показать токен","Show token","Vis token"],["Войти","Sign in","Logg inn"],["Самокаты","Scooters","Scootere"],["Выйти","Sign out","Logg ut"],["Поиск","Search","Søk"],["Обновить список","Refresh list","Oppdater listen"],["Цвет темы","Theme color","Temafarge"],["Показывать IMEI","Show IMEI","Vis IMEI"],["В списке и на экране самоката","In the list and on the scooter screen","I listen og på scooterskjermen"],["Журнал","Log","Logg"],["Готов.","Ready.","Klar."],["Назад","Back","Tilbake"],["Разблокировать","Unlock","Lås opp"],["Заблокировать","Lock","Lås"],["Крышка АКБ","Battery cover","Batterilokk"],["Открыть","Open","Åpne"],["Телеметрия","Telemetry","Telemetri"],["Статус","Status","Status"],["Свежие данные","Fresh data","Ferske data"],["Запросить","Request","Be om"],["Перезагрузить","Reboot","Start på nytt"],["Все показания","All readings","Alle målinger"],["Фара","Headlight","Frontlykt"],["Включить или выключить","Turn on or off","Slå på eller av"],["Включить","Turn on","Slå på"],["Выключить","Turn off","Slå av"],["Подсветка руля","Handlebar light","Styrelys"],["Применить","Apply","Bruk"],["Выкл","Off","Av"],["Данные","Data","Data"],["Звук","Sound","Lyd"],["Расширенно","Advanced","Avansert"],["Любая настройка","Any setting","Hvilken som helst innstilling"],["Команда","Command","Kommando"],["Параметры (JSON)","Parameters (JSON)","Parametere (JSON)"],["Отправить","Send","Send"],["Все параметры","All parameters","Alle parametere"],["Сырая телеметрия из flespi","Raw telemetry from flespi","Rå telemetri fra flespi"],["Скопировать всё","Copy all","Kopier alt"],["Нажмите «Телеметрия»","Press “Telemetry”","Trykk «Telemetri»"],["Введи токен","Enter your token","Skriv inn tokenet"],["Вышел","Signed out","Logget ut"],["Токен не подошёл","Token rejected","Tokenet ble avvist"],["Загрузка...","Loading...","Laster..."],["Устройств: ","Devices: ","Enheter: "],[" · на связи: "," · online: "," · tilkoblet: "],["Ошибка: ","Error: ","Feil: "],["Выбрано #","Selected #","Valgt #"],["Подключение к самокату...","Connecting to the scooter...","Kobler til scooteren..."],["Связь установлена","Connected","Tilkobling opprettet"],["Самокат не отвечает. Нажми «Запросить свежие данные»","The scooter is not responding. Tap “Fresh data”","Scooteren svarer ikke. Trykk «Ferske data»"],["Нет связи с самокатом","No connection to the scooter","Ingen forbindelse med scooteren"],["Нет связи","No connection","Ingen forbindelse"],["Отправка ","Sending ","Sender "],["Жду ответ самоката...","Waiting for the scooter...","Venter på svar fra scooteren..."],["Запрос...","Requesting...","Henter..."],["Статус обновлён","Status updated","Status oppdatert"],["Статус обновлён (данные не свежие, связи нет)","Status updated (stale data, no connection)","Status oppdatert (utdaterte data, ingen forbindelse)"],["Кривой JSON","Invalid JSON","Ugyldig JSON"],["Не получилось — подробности в журнале","Failed — see the log for details","Mislyktes – se loggen for detaljer"],["Список обновлён","List refreshed","Listen er oppdatert"],["Команда «Разблокировать» отправлена","“Unlock” command sent","«Lås opp»-kommando sendt"],["Команда «Заблокировать» отправлена","“Lock” command sent","«Lås»-kommando sendt"],["Скопировано","Copied","Kopiert"],["Команда на открытие крышки отправлена","Cover-open command sent","Kommando om å åpne lokket er sendt"],["Команда ","Command ","Kommando "],[" отправлена"," sent"," sendt"],["Запрос отправлен — жду ответ самоката","Request sent — waiting for the scooter","Forespørsel sendt – venter på scooteren"],["Фара включена","Headlight on","Frontlykten er på"],["Фара выключена","Headlight off","Frontlykten er av"],["Подсветка применена","Light applied","Lys aktivert"],["IoT перезагружается","IoT is rebooting","IoT starter på nytt"],["Выйти и забыть токен?","Sign out and forget the token?","Logge ut og glemme tokenet?"],["Перезагрузить IoT?","Reboot IoT?","Starte IoT på nytt?"],["Включена","On","På"],["Выключена","Off","Av"],["На связи","Online","Tilkoblet"],["Подключение…","Connecting…","Kobler til…"],["Нет данных","No data","Ingen data"],["Заблокирован","Locked","Låst"],["Разблокирован","Unlocked","Låst opp"],["Нет позиции","No position","Ingen posisjon"],["Ничего не найдено","Nothing found","Ingen treff"],["только что","just now","nå nettopp"],[" сек назад"," s ago"," sek siden"],[" мин назад"," min ago"," min siden"],[" ч назад"," h ago"," t siden"],[" дн назад"," d ago"," d siden"],["мА·ч","mAh","mAh"],["Скрыть","Hide","Skjul"],["Все показания · ","All readings · ","Alle målinger · "],[" параметров"," parameters"," parametere"],[" · есть capacity"," · has capacity"," · har capacity"],["км","km","km"],["км/ч","km/h","km/t"],["заблокирован","locked","låst"],["разблокирован","unlocked","låst opp"],["закрыта","closed","lukket"],["открыта","open","åpen"],["нет","none","ingen"],["тревога","alarm","alarm"],["Заряд","Charge","Lading"],["Запас хода","Range","Rekkevidde"],["Ёмкость АКБ","Battery capacity","Batterikapasitet"],["Скорость","Speed","Hastighet"],["Пробег","Mileage","Kilometerstand"],["Позиция","Position","Posisjon"],["Самокат","Scooter","Scooter"],["Режим скорости","Speed mode","Hastighetsmodus"],["Темп. АКБ","Battery temp.","Batteritemp."],["Ошибка ECU","ECU error","ECU-feil"],["Падение","Fall","Fall"],["Обновлено","Updated","Oppdatert"],["Состояние неизвестно","State unknown","Ukjent tilstand"],["Подключаюсь к самокату…","Connecting to the scooter…","Kobler til scooteren…"],["Нажмите «Телеметрия», чтобы узнать","Press “Telemetry” to find out","Trykk «Telemetri» for å se"],["Нет связи. Нажмите «Свежие данные»","No connection. Press “Fresh data”","Ingen forbindelse. Trykk «Ferske data»"],["По данным телеметрии","Based on telemetry","Ifølge telemetrien"],["Данные не свежие · нет связи","Stale data · no connection","Utdaterte data · ingen forbindelse"],["Красный","Red","Rød"],["Белый","White","Hvit"],["Зелёный","Green","Grønn"],["Голубой","Light blue","Lyseblå"],["Жёлтый","Yellow","Gul"],["Синий","Blue","Blå"],["Постоянно","Steady","Konstant"],["Дыхание","Breathe","Pust"],["Бирюзовый","Teal","Turkis"],["Янтарный","Amber","Rav"],["Коралловый","Coral","Korall"],["Розовый","Pink","Rosa"],["Фиолетовый","Purple","Lilla"],["Меню","Menu","Meny"],["Язык","Language","Språk"],["Список","List","Liste"],["Управлять","Manage","Styr"],["Закрыть","Close","Lukk"],["Моё местоположение","My location","Min posisjon"],["Геолокация недоступна","Location unavailable","Posisjon utilgjengelig"],["Сканировать","Scan","Skann"],["Наведите камеру на QR-код","Point the camera at a QR code","Rett kameraet mot en QR-kode"],["Камера недоступна","Camera unavailable","Kamera utilgjengelig"],["Определяю местоположение…","Finding your location…","Finner posisjonen din…"],["Самокат не найден: ","Scooter not found: ","Fant ikke scooter: "],["Сигналы и громкость","Signals and volume","Signaler og volum"],["Обычная громкость","Normal volume","Normal volum"],["Громкость тревоги","Alarm volume","Alarmvolum"],["Применить громкость","Apply volume","Bruk volum"],["Громкость применена","Volume applied","Volum aktivert"],["Нарастающий","Rising","Økende"],["Найти","Find","Finn"],["Серия гудков","Beep series","Pipserie"],["Нарастающий сигнал отправлен","Rising sound sent","Økende lyd sendt"],["Сигнал «Найти» отправлен","“Find” sound sent","«Finn»-lyd sendt"],["Серия гудков отправлена","Beep series sent","Pipserie sendt"],["Издать звук","Make a sound","Lag lyd"],["Курок газа","Throttle","Gasshendel"],["Включён","On","På"],["Выключен","Off","Av"],["Курок газа включён","Throttle enabled","Gasshendel på"],["Курок газа выключен","Throttle disabled","Gasshendel av"],["Самокат заблокирован — курок газа включится при разблокировке","Scooter is locked — the throttle will turn on when unlocked","Scooteren er låst — gasshendelen slås på ved opplåsing"],["Разблокирован, но курок газа не включился — включите вручную","Unlocked, but the throttle did not turn on — enable it manually","Låst opp, men gasshendelen ble ikke slått på — slå den på manuelt"],["Заблокирован, но курок газа не выключился — выключите вручную","Locked, but the throttle did not turn off — disable it manually","Låst, men gasshendelen ble ikke slått av — slå den av manuelt"],["Аккаунты","Accounts","Kontoer"],["Добавить токен","Add token","Legg til token"],["Название (необязательно)","Name (optional)","Navn (valgfritt)"],["Отмена","Cancel","Avbryt"],["Токены хранятся только в этом браузере и отправляются только на flespi.io.","Tokens are stored only in this browser and are sent only to flespi.io.","Tokenene lagres bare i denne nettleseren og sendes kun til flespi.io."],["Аккаунт","Account","Konto"],["Аккаунт: ","Account: ","Konto: "],["Удалить","Delete","Slett"],["Состояние","State","Tilstand"],["Цвет","Color","Farge"],["Режим","Mode","Modus"],["Яркость","Brightness","Lysstyrke"],["Низкая","Low","Lav"],["Средняя","Medium","Middels"],["Высокая","High","Høy"],["Ошибка","Error","Feil"],["Сбросить","Reset","Tilbakestill"],["Значение вручную","Manual value","Manuell verdi"],["Отправить значение","Send value","Send verdi"],["Неверный формат","Invalid format","Ugyldig format"],["Убрать этот токен из списка?","Remove this token from the list?","Fjerne dette tokenet fra listen?"],["Ждём подтверждения самоката…","Waiting for the scooter to confirm…","Venter på bekreftelse fra scooteren…"],["Самокат не подтвердил команду","The scooter did not confirm the command","Scooteren bekreftet ikke kommandoen"],["Ждём подтверждения…","Awaiting confirmation…","Venter på bekreftelse…"],["У токена нет прав для этого действия","This token has no permission for this action","Tokenet har ikke tilgang til denne handlingen"],["Открыть крышку АКБ?","Open the battery cover?","Åpne batterilokket?"],["Команда S1 перезагрузит IoT. Отправить?","The S1 command will reboot the IoT. Send it?","S1-kommandoen starter IoT på nytt. Sende?"],["Все","All","Alle"],["Мало заряда","Low battery","Lavt batteri"],["Офлайн","Offline","Frakoblet"],["По заряду","By charge","Etter lading"],["Рядом","Nearest","Nærmest"],["Фонарик","Flashlight","Lommelykt"],["Камере нужен https — откройте сайт по https://","The camera needs https — open the site via https://","Kameraet krever https – åpne siden via https://"],["Нет доступа к камере: разрешите её в настройках браузера для этого сайта","Camera access denied: allow it in the browser settings for this site","Ingen tilgang til kameraet: tillat det i nettleserinnstillingene for dette nettstedet"],["Камера работает, но не загрузился модуль чтения QR (jsQR). Проверьте интернет или отключите блокировщик контента","The camera works, but the QR reading module (jsQR) failed to load. Check your connection or disable the content blocker","Kameraet fungerer, men QR-modulen (jsQR) ble ikke lastet. Sjekk nettforbindelsen eller slå av innholdsblokkereren"]];
+const TR = new Map(DICT.map(([r, e, n]) => [r, { en: e, no: n }]));
+const LANGS = [['ru', 'RU', 'Русский'], ['en', 'EN', 'English'], ['no', 'NO', 'Norsk']];
+let LANG = null, HS = null;
+try { LANG = localStorage.getItem('segway-lang'); } catch (e) { }
+if (!LANGS.some(l => l[0] === LANG)) { const n = (navigator.language || 'ru').toLowerCase(); LANG = n.startsWith('ru') ? 'ru' : /^(nb|nn|no)/.test(n) ? 'no' : 'en'; }
+const T = s => LANG === 'ru' ? s : ((TR.get(s) || {})[LANG] ?? s);
+const LOC = () => ({ ru: 'ru-RU', en: 'en-GB', no: 'nb-NO' })[LANG];
+const ALANG = () => LANG === 'no' ? 'nb' : LANG;
+
+let TOKEN = '';
+let hdr = {};
+const CK = 'flespi_token';
+const dropCookie = () => { document.cookie = `${CK}=; max-age=0; path=/`; };   // cookie уходила бы на сервер сайта вместе с каждым запросом страницы
+function getTok() {
+  try { const t = localStorage.getItem(CK); if (t) return t; } catch (e) { }
+  const m = document.cookie.match(new RegExp('(?:^|; )' + CK + '=([^;]*)'));   // миграция со старой версии
+  if (!m) return '';
+  const t = decodeURIComponent(m[1]); try { localStorage.setItem(CK, t); } catch (e) { }
+  dropCookie(); return t;
+}
+function setTok(t) { try { localStorage.setItem(CK, t); } catch (e) { } dropCookie(); useTok(t); }
+function useTok(t) {
+  TOKEN = t;
+  hdr = { 'Authorization': 'FlespiToken ' + t, 'Content-Type': 'application/json' };
+}
+// несколько токенов: список хранится в этом браузере (localStorage), активный = CK
+const AK = 'segway-accts';
+let ACC = [];
+function accLoad() { try { ACC = JSON.parse(localStorage.getItem(AK) || '[]') || []; } catch (e) { ACC = []; } if (!Array.isArray(ACC)) ACC = []; }
+function accSave() { try { localStorage.setItem(AK, JSON.stringify(ACC)); } catch (e) { } }
+function accAdd(t, name) {
+  let a = ACC.find(x => x.t === t);
+  if (!a) { a = { t, n: name || (T('Аккаунт') + ' ' + (ACC.length + 1)) }; ACC.push(a); } else if (name) a.n = name;
+  accSave(); return a;
+}
+function accDrop(t) { ACC = ACC.filter(x => x.t !== t); accSave(); }
+accLoad();
+function resetData() {
+  connId++; connecting = false; navId++; heroKey = null; lastT = null; selId = null; follow = false; fitted = false;
+  closeSheets(); stopScan(); killMap(); devices = []; cur = null; Object.keys(ST).forEach(k => delete ST[k]);
+  $('list').innerHTML = ''; $('count').textContent = ''; $('lbn').textContent = '';
+  if (gm) drawPins();
+}
+function switchAcct(t, msg) {
+  if (t === TOKEN) { closeSheets(); return; }
+  resetData(); setTok(t);
+  const a = ACC.find(x => x.t === t); closeSheets();
+  load(); snack(msg || (T('Аккаунт: ') + (a ? a.n : '')));
+}
+function forgetAcc(t) {   // убрать токен из списка; если он активный — перейти на следующий или на вход
+  const was = t === TOKEN; accDrop(t);
+  if (!was) { renderAccs(); return; }
+  if (ACC.length) switchAcct(ACC[0].t, T('Вышел')); else logout(T('Вышел'));
+}
+function renderAccs() {
+  const box = $('accl'); if (!box) return;
+  box.innerHTML = '';
+  ACC.forEach(a => {
+    const el = document.createElement('div'); el.className = 'acc' + (a.t === TOKEN ? ' on' : '');
+    el.innerHTML = `${ic('check').replace('class="i"', 'class="i ck"')}<span class="tx"><b>${esc(a.n)}</b><small>…${esc(a.t.slice(-4))}</small></span><button class="ib" aria-label="${T('Удалить')}">${ic('close')}</button>`;
+    el.onclick = () => switchAcct(a.t);
+    el.querySelector('.ib').onclick = e => { e.stopPropagation(); if (confirm(T('Убрать этот токен из списка?'))) forgetAcc(a.t); };
+    box.appendChild(el);
+  });
+}
+function logout(msg) {
+  document.cookie = `${CK}=; max-age=0; path=/`;
+  try { localStorage.removeItem(CK); } catch (e) {}
+  resetData(); useTok(''); $('lcancel').style.display = 'none'; $('accname').value = '';
+  ['p0', 'p1', 'p2'].forEach(i => $(i).classList.remove('out-l', 'out-r'));
+  ['p1', 'p2'].forEach(i => $(i).classList.add('hide'));
+  $('p0').classList.remove('hide'); $('p0').appendChild($('logc')); stagger($('p0'));
+  $('tok').value = '';
+  log(msg || T('Введи токен'));
+  if (msg) { snack(msg); const c = $('lgc'); c.classList.remove('shk'); void c.offsetWidth; c.classList.add('shk'); }
+}
+const LOGS = [];
+const log = t => {
+  const s = typeof t === 'string' ? t : JSON.stringify(t, null, 1);
+  LOGS.unshift(new Date().toLocaleTimeString(LOC(), { hour12: false }) + '  ' + s);
+  if (LOGS.length > 40) LOGS.pop();
+  $('log').textContent = LOGS.join('\n\n'); $('lp').textContent = s.split('\n')[0].slice(0, 60);
+};
+const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ST = {};   // состояние самокатов для списка: связь, время, замок, заряд, позиция, адрес
+let devices = [], cur = null, conn = false, lastTs = null, connId = 0, connecting = false, heroKey = null;
+
+/* ───────── UI-слой: загрузка, анимации, тема (логика запросов ниже не тронута) ───────── */
+
+// индикатор занятости: любой fetch включает полоску сверху и вращает «печенье»
+let busyN = 0;
+const _fetch = window.fetch.bind(window);
+window.fetch = (...a) => { setBusy(1); return _fetch(...a).finally(() => setBusy(-1)); };
+function setBusy(d) { busyN += d; document.body.classList.toggle('busy', busyN > 0); if (busyN > 0) kick(); }
+
+// «печенье»: форма морфится (лепестки схлопываются и вырастают заново), при загрузке вращается
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const sh = { n: 12, a: 4, r: 0, v: 0 };
+let morphing = null, running = false, last = 0;
+function draw() {
+  const p = [];
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120 * Math.PI * 2, r = 82 + sh.a * Math.cos(sh.n * t);
+    p.push((100 + r * Math.cos(t)).toFixed(1) + ',' + (100 + r * Math.sin(t)).toFixed(1));
+  }
+  const el = $('cookie');
+  el.setAttribute('d', 'M' + p.join('L') + 'Z');
+  el.setAttribute('transform', `rotate(${sh.r.toFixed(1)} 100 100)`);
+}
+function tick(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  sh.v += ((!RM.matches && (busyN > 0 || connecting) ? 110 : 0) - sh.v) * Math.min(1, dt * 4);
+  sh.r = (sh.r + sh.v * dt) % 360;
+  const m = morphing;
+  if (m) {
+    const k = (t - m.t0) / 750;
+    if (k >= 1) { sh.n = m.n; sh.a = m.a; morphing = null; }
+    else if (k < .3) sh.a = m.a0 * (1 - k / .3);
+    else { const u = (k - .3) / .7; sh.n = m.n; sh.a = m.a * (1 - Math.exp(-6 * u) * Math.cos(10 * u)); }
+  }
+  draw();
+  if (morphing || busyN > 0 || connecting || sh.v > 1) requestAnimationFrame(tick); else running = false;
+}
+function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function morph(n, a) { if (sh.n === n && sh.a === a && !morphing) return; if (RM.matches) { sh.n = n; sh.a = a; morphing = null; draw(); return; } morphing = { t0: performance.now(), n, a, n0: sh.n, a0: sh.a }; kick(); }
+
+function setHero(locked, note) {
+  const h = $('hero'), u = locked === undefined;
+  const key = u ? 'u' + (conn ? 1 : 0) + (connecting ? 1 : 0) : locked + '|' + (note || '');
+  if (key === heroKey) return;                       // не перезапускать анимацию при каждом опросе
+  heroKey = key;
+  h.dataset.s = u ? '' : locked ? 'locked' : 'open';
+  HS = { u, locked, note }; heroText();
+  morph(u ? 12 : locked ? 9 : 6, u ? 4 : locked ? 7 : 11);
+  h.classList.remove('sw2', 'wig'); void h.offsetWidth; h.classList.add('sw2');
+}
+function wig() { const h = $('hero'); h.classList.remove('wig'); void h.offsetWidth; h.classList.add('wig'); }
+
+let snT;
+function snack(m) { const s = $('snack'); s.textContent = m; s.classList.add('on'); clearTimeout(snT); snT = setTimeout(() => s.classList.remove('on'), 3400); }
+
+// эквалайзер в карточке «Звук»
+function eq(alarm) {
+  const e = $('eq'); e.className = 'eq' + (alarm ? ' al' : ''); void e.offsetWidth; e.classList.add('play');
+  clearTimeout(eq.t); eq.t = setTimeout(() => e.classList.remove('play'), alarm ? 2600 : 1300);
+}
+// фара: индикатор и выбранная кнопка
+let hlS;
+function hl(on) { hlS = on;
+  $('hlc').dataset.on = on; $('hlon').classList.toggle('on', on); $('hloff').classList.toggle('on', !on);
+  $('hls').textContent = on ? T('Включена') : T('Выключена');
+}
+
+// курок газа: индикатор и выбранная кнопка
+let tgS;
+function tg(on) { tgS = on;
+  $('tgc').dataset.on = on; $('tgon').classList.toggle('on', on); $('tgoff').classList.toggle('on', !on);
+  $('tgs').textContent = on ? T('Включён') : T('Выключен');
+}
+function tgReset() { tgS = undefined; $('tgc').dataset.on = ''; $('tgon').classList.remove('on'); $('tgoff').classList.remove('on'); $('tgs').textContent = T('Включить или выключить'); }
+
+// кнопка действия: spinner → галочка/крестик → обратно в исходный вид
+function wrapAct(b) {   // обёртка со спиннером; зовём и для кнопок, созданных динамически
+  if (b.querySelector(':scope > .in')) return b;
+  b.innerHTML = `<span class="in">${b.innerHTML}</span><span class="fo"><i class="sp"></i><svg class="i ck"><use href="#i-check"/></svg><svg class="i xx"><use href="#i-close"/></svg></span>`;
+  return b;
+}
+document.querySelectorAll('.act').forEach(wrapAct);
+async function act(b, fn, msg, after) {
+  if (b.classList.contains('ld')) return;
+  b.classList.remove('ok', 'er'); b.classList.add('ld');
+  let j; try { j = await fn(); } catch (e) { }
+  const ok = !!j && !j.errors;
+  b.classList.replace('ld', ok ? 'ok' : 'er');
+  const e0 = !ok && j && j.errors && j.errors[0], why = e0 && e0.reason ? String(e0.reason).slice(0, 120) : '';
+  if (ok) snack(msg); else if ($('p0').classList.contains('hide')) snack(why ? (e0.offline ? why : T('Ошибка: ') + why) : T('Не получилось — подробности в журнале'));
+  if (!ok) wig();
+  if (after) after(ok);
+  setTimeout(() => b.classList.remove('ok', 'er'), 1600);
+  return ok;
+}
+
+// ripple + вибро-отклик на любой кнопке
+const PRESS = 'button,.dev,summary';
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest(PRESS); if (!el || el.classList.contains('ld')) return;
+  const b = el.getBoundingClientRect(), s = Math.max(b.width, b.height) * 2.2, r = document.createElement('i');
+  r.className = 'rpl';
+  r.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - b.left - s / 2}px;top:${e.clientY - b.top - s / 2}px`;
+  el.appendChild(r); r.addEventListener('animationend', () => r.remove());
+});
+document.addEventListener('click', e => { if (e.target.closest(PRESS) && navigator.vibrate) navigator.vibrate(8); });
+
+// сворачивающийся заголовок
+addEventListener('scroll', () => document.documentElement.style.setProperty('--c', Math.min(1, scrollY / 90).toFixed(3)), { passive: true });
+
+// переход между страницами (shared axis) + поочерёдное появление блоков
+function stagger(b) {
+  const items = [...b.querySelectorAll(':scope > .hero, :scope > .app, :scope > .search, :scope > #list, :scope > .card, .lc > *, .rc > *')];
+  items.forEach((c, i) => { c.style.setProperty('--k', i); c.classList.add('stg'); });
+  setTimeout(() => items.forEach(c => c.classList.remove('stg')), 1100);
+}
+let navId = 0;
+function nav(a, b, back) {
+  const my = ++navId;
+  a.classList.add(back ? 'out-r' : 'out-l');
+  setTimeout(() => {
+    if (my !== navId) return;
+    a.classList.add('hide'); a.classList.remove('out-l', 'out-r');
+    b.classList.remove('hide'); (b.id === 'p1' ? $('menubody') : b).appendChild($('logc')); window.scrollTo(0, 0); if (b.id === 'p1') setTimeout(renderMap, 30);
+    document.documentElement.style.setProperty('--c', 0);
+    stagger(b);
+  }, 230);
+}
+
+// Material You: оттенок темы, плавно перетекает через @property
+const HUES = [[255, 'Синий'], [195, 'Бирюзовый'], [150, 'Зелёный'], [75, 'Янтарный'], [25, 'Коралловый'], [350, 'Розовый'], [300, 'Фиолетовый']];
+function setHue(h, save) {
+  document.documentElement.style.setProperty('--h', h);
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.h === h));
+  if (save) try { localStorage.setItem('segway-hue', h); } catch (e) { }
+}
+$('sws').innerHTML = HUES.map(([h, n]) => `<button class="sw" data-h="${h}" style="--sh:${h}" aria-label="${T(n)}">${ic('check')}</button>`).join('');
+$('sws').onclick = e => { const s = e.target.closest('.sw'); if (s) setHue(+s.dataset.h, true); };
+{ let h = 255; try { h = +localStorage.getItem('segway-hue') || 255; } catch (e) { } setHue(h); }
+
+// IMEI скрыт по умолчанию; переключатель запоминается
+let showImei = false; try { showImei = localStorage.getItem('segway-imei') === '1'; } catch (e) { }
+const idLine = d => showImei ? `#${d.id} · ${d.ident || ''}` : `#${d.id}`;
+function setImei(v, save) {
+  showImei = v; $('imei').setAttribute('aria-checked', v);
+  if (save) try { localStorage.setItem('segway-imei', v ? '1' : '0'); } catch (e) { }
+  if (devices.length) render();
+  if (cur) $('dinfo').textContent = idLine(cur);
+}
+$('imei').onclick = () => setImei(!showImei, true);
+setImei(showImei);
+
+draw();
+
+/* ───────── Логика: вход, сервера, команды, телеметрия — как в оригинале ───────── */
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LOCKABLE = '#p2 .grp, #p2 .fnl, #battery, #reboot';
+function setConn(v) { conn = v; $('p2').classList.toggle('nc', !v); document.querySelectorAll(LOCKABLE).forEach(e => { e.inert = !v; }); connUI(); }
+function connUI() {
+  const s = conn ? 'on' : connecting ? 'c' : 'off', c = $('chip');
+  if (c.dataset.s !== s) { c.dataset.s = s; c.classList.remove('pp'); void c.offsetWidth; c.classList.add('pp'); }
+  $('chipt').textContent = { on: T('На связи'), c: T('Подключение…'), off: T('Нет связи') }[s];
+  if (connecting) kick();
+  if (!$('hero').dataset.s) setHero(undefined);
+}
+
+// декоративное «печенье» на экране входа + показ/скрытие токена
+{
+  const p = [];
+  for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 2, r = 82 + 7 * Math.cos(9 * t); p.push((100 + r * Math.cos(t)).toFixed(1) + ',' + (100 + r * Math.sin(t)).toFixed(1)); }
+  $('ck0').setAttribute('d', 'M' + p.join('L') + 'Z');
+}
+$('eye').onclick = () => { const t = $('tok'), h = t.type === 'password'; t.type = h ? 'text' : 'password'; $('eye').classList.toggle('vis', h); };
+
+let authT = 0;
+function expire() { accDrop(TOKEN); if (ACC.length) return switchAcct(ACC[0].t, T('Токен не подошёл')); return logout(T('Токен не подошёл')); }
+// 401 на любом запросе = токен протух; tk — токен, с которым ушёл запрос (поздний ответ старого аккаунта не должен выкинуть новый)
+function onAuth(r, tk) {
+  if (tk !== TOKEN) return true;
+  if (r.status === 401) { expire(); return true; }
+  if (r.status === 403 && Date.now() - authT > 60000) { authT = Date.now(); snack(T('У токена нет прав для этого действия')); }
+  return false;
+}
+let hashDone = false;
+function openHash(force) {   // ссылка вида #id=123 (для QR-наклеек)
+  const m = /^#id=(\d+)$/.exec(location.hash);
+  if (!m || (!force && hashDone) || $('p1').classList.contains('hide')) return;
+  hashDone = true; const id = +m[1]; if (devices.some(d => d.id === id)) focusDev(id);
+}
+addEventListener('hashchange', () => openHash(true));
+const setHash = id => { try { history.replaceState(history.state, '', '#id=' + id); } catch (e) { } };
+const clearHash = () => { if (/^#id=/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { } };
+async function load() {
+  log(T('Загрузка...'));
+  try {
+    const r = await fetch(API + '/all?fields=id,name,configuration,metadata', { headers: hdr });
+    const j = await r.json();
+    if (r.status === 401 || r.status === 403) return expire(r);
+    if (!r.ok) return log(j);
+    devices = (j.result || []).map(d => ({ ...d, ident: d.configuration && d.configuration.ident }));
+    render(true);
+    pollStatus(); openHash();
+    log(T('Устройств: ') + devices.length);
+    return true;
+  } catch (e) { log(T('Ошибка: ') + e); }
+}
+
+let SORT = '', FLT = '';
+const batOf = d => { const s = ST[d.id]; return s && s.bat !== undefined ? +s.bat : Infinity; };
+const distOf = d => { const s = ST[d.id]; return meMk && s && s.la !== undefined ? meMk.getLatLng().distanceTo([+s.la, +s.lo]) : Infinity; };
+function render(anim, noMap) {
+  const q = $('filter').value.toLowerCase();
+  $('list').innerHTML = '';
+  updCount(); if (!noMap) renderMap();
+  let shown = devices.filter(d => ((d.name || '') + ' ' + (d.ident || '') + ' ' + d.id + ' ' + ((ST[d.id] && ST[d.id].addr) || '')).toLowerCase().includes(q));
+  if (FLT === 'low') shown = shown.filter(d => batOf(d) < 20);
+  if (FLT === 'off') shown = shown.filter(d => ST[d.id] && ST[d.id].conn === false);
+  if (SORT === 'bat') shown.sort((a, b) => batOf(a) - batOf(b));
+  if (SORT === 'dist' && meMk) shown.sort((a, b) => distOf(a) - distOf(b));
+  if (!shown.length) { $('list').innerHTML = '<div class="empty">' + T('Ничего не найдено') + '</div>'; return; }
+  shown.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'dev' + (anim === true ? ' st' : ''); el.tabIndex = 0; el.setAttribute('role', 'button');
+    el.style.setProperty('--i', Math.min(i, 12));
+    el.dataset.id = d.id;
+    el.innerHTML = `<span class="av">${ic('scooter')}<i class="bdg"></i></span><span class="tx"><b>${d.name ? esc(d.name) : '&lt;noname&gt;'}</b><small>${esc(idLine(d))}</small><div class="mt"></div><div class="loc"></div></span>${ic('next')}`;
+    el.onclick = () => pick(d);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d); } };
+    $('list').appendChild(el);
+    paintRow(d.id);
+  });
+}
+
+/* ───────── Статус и локация в списке ───────── */
+const FRESH = 120;   // сек: если список соединений недоступен, свежие данные = «на связи»
+let GEO = {}; try { GEO = JSON.parse(localStorage.getItem('segway-geo') || '{}'); } catch (e) { }
+const NEG = {}; let geoPause = 0;   // NEG — адреса без результата (не искать снова), geoPause — пауза после 429
+
+function ago(ts) {
+  if (!ts) return '—';
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 10) return T('только что');
+  if (s < 60) return Math.floor(s) + T(' сек назад');
+  const m = Math.floor(s / 60); if (m < 60) return m + T(' мин назад');
+  const h = Math.floor(m / 60); if (h < 24) return h + T(' ч назад');
+  return Math.floor(h / 24) + T(' дн назад');
+}
+// ёмкость АКБ: flespi отдаёт её в А·ч (battery.capacity.full / battery.design.capacity) — переводим в мА·ч
+function capOf(t) {
+  const ks = Object.keys(t).filter(k => /capacity/i.test(k) && !isNaN(parseFloat(t[k])));
+  const k = ['battery.capacity.full', 'battery.design.capacity'].find(x => ks.includes(x)) || ks.find(x => !/remain/i.test(x));
+  if (!k) return undefined;
+  const v = parseFloat(t[k]); if (!(v > 0)) return undefined;
+  return Math.round(v < 1000 ? v * 1000 : v);
+}
+const mah = n => n.toLocaleString(LOC()) + '\u00A0' + T('мА·ч');
+function updCount() {
+  const n = Object.values(ST).filter(s => s.conn === true).length;
+  $('count').textContent = devices.length ? T('Устройств: ') + devices.length + (Object.keys(ST).length ? T(' · на связи: ') + n : '') : '';
+}
+function paintRow(id) { document.querySelectorAll(`.dev[data-id="${id}"]`).forEach(el => paintRowEl(el, id)); }
+function paintRowEl(el, id) {
+  const mt = el.querySelector('.mt'), loc = el.querySelector('.loc'), bd = el.querySelector('.bdg'), s = ST[id];
+  if (!s) { if (!mt.firstChild) mt.innerHTML = '<i class="sk"></i>'; return; }
+  el.dataset.st = s.bat !== undefined && +s.bat < 20 ? 'low' : s.conn === false ? 'off' : '';   // цвет аватара: мало заряда / офлайн
+  if (s.conn === true) bd.dataset.s = 'on'; else if (s.conn === false) bd.dataset.s = 'off'; else bd.removeAttribute('data-s');
+  const c = [];
+  c.push(`<span class="mc"${s.conn === true ? ' data-s="on"' : ''}><i class="dot"></i>${s.conn === true ? T('На связи') : s.conn === false ? T('Нет связи') : T('Нет данных')}</span>`);
+  if (s.ts) c.push(`<span class="mc">${ic('clock')}${ago(s.ts)}</span>`);
+  if (s.bat !== undefined) c.push(`<span class="mc${+s.bat < 20 ? ' bad' : ''}">${ic('battery')}${s.bat}%</span>`);
+  if (s.cap) c.push(`<span class="mc">${ic('bolt')}${mah(s.cap)}</span>`);
+  if (s.lockPend) c.push(`<span class="mc">${ic('sync')}${T('Ждём подтверждения…')}</span>`);
+  else if (s.lock !== undefined) c.push(`<span class="mc ${s.lock ? 'lk' : 'op'}">${ic(s.lock ? 'lock' : 'unlock')}${s.lock ? T('Заблокирован') : T('Разблокирован')}</span>`);
+  const h = c.join('');
+  if (mt.dataset.h !== h) { mt.innerHTML = h; mt.dataset.h = h; }
+  const l = s.la === undefined ? `<span>${T('Нет позиции')}</span>` : `<span>${esc(s.addr || (+s.la).toFixed(5) + ', ' + (+s.lo).toFixed(5))}</span>`;
+  const lh = ic('pin') + l;
+  loc.classList.toggle('no', s.la === undefined);
+  if (loc.dataset.h !== lh) { loc.innerHTML = lh; loc.dataset.h = lh; }
+}
+
+async function connOf(id) {   // есть ли у самоката активное соединение с flespi
+  try {
+    const r = await _fetch(`${API}/${id}/connections`, { headers: hdr });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j.result) ? j.result.length > 0 : null;
+  } catch (e) { return null; }
+}
+
+function applyTele(d, t0, connVal) {
+      const t = t0 || {}, v = k => t[k] ? t[k].value : undefined;
+      let ts = v('timestamp');
+      if (ts === undefined) { const m = Math.max(0, ...Object.values(t).map(x => x.ts || 0)); ts = m || null; }
+      const tv = {}; for (const k in t) tv[k] = t[k].value;
+      const s = ST[d.id] = ST[d.id] || {};
+      s.cap = capOf(tv) || s.cap;
+      s.ts = ts; s.lock = v('lock.status'); s.bat = v('scooter.battery.level'); s.la = v('position.latitude'); s.lo = v('position.longitude');
+      const age = ts ? Date.now() / 1000 - ts : Infinity;   // свежие данные = на связи, даже если список соединений отстал
+      s.conn = connVal === true || age < 25 ? true : connVal !== null ? connVal : (ts ? age < FRESH : null);
+      if (s.la !== undefined) {
+        const key = (+s.la).toFixed(4) + ',' + (+s.lo).toFixed(4) + '|' + LANG;
+        s.wantKey = key;
+        if (s.addrKey !== key) {
+          if (GEO[key]) { s.addr = GEO[key]; s.addrKey = key; }
+          else { s.addr = undefined; if (!(NEG[key] > Date.now()) && Date.now() >= geoPause) geoQueue(d.id, key, s.la, s.lo); }
+        }
+      }
+    }
+
+// принудительное обновление одного самоката: будим (s6 + d0) и дожидаемся свежих данных
+const REF = {};
+async function pollOne(id) {
+  const d = devices.find(x => x.id === id); if (!d) return null;
+  try {
+    const tk = TOKEN, [r, c] = await Promise.all([_fetch(`${API}/${id}/telemetry/all`, { headers: hdr }), connOf(id)]);
+    if (onAuth(r, tk) || !r.ok) return null;
+    const j = await r.json(), by = (j.result && j.result[0] && j.result[0].telemetry) || {};
+    applyTele(d, by, c);
+    updCount(); paintRow(id); if (gm) drawPins();
+    return ST[id] && ST[id].conn;
+  } catch (e) { return null; }
+}
+function refreshOne(id) {
+  if (REF[id]) return REF[id];
+  const tk = TOKEN;
+  REF[id] = (async () => {
+    try {
+      await pollOne(id);                                   // сразу показать, что есть
+      await wake(id);
+      for (let i = 0; i < 6 && tk === TOKEN; i++) {
+        await sleep(i ? 1500 : 2500);
+        if (await pollOne(id) === true) break;
+      }
+      return !!(ST[id] && ST[id].conn);
+    } finally { delete REF[id]; }
+  })();
+  return REF[id];
+}
+
+let polling = false, telNarrow = true;
+// только нужные поля (если flespi не принял список — откатываемся на all)
+const TEL_NAMES = ['timestamp', 'lock.status', 'position.latitude', 'position.longitude', 'scooter.battery.level', 'battery.capacity.full', 'battery.design.capacity'].join(',');
+async function pollStatus() {
+  if (polling || !TOKEN || !devices.length) return;
+  polling = true; const tk = TOKEN;
+  try {
+    // фоновые запросы идут мимо индикатора загрузки (_fetch)
+    let r = await _fetch(API + '/all/telemetry/' + (telNarrow ? TEL_NAMES : 'all'), { headers: hdr });
+    if (!r.ok && telNarrow && r.status !== 401 && r.status !== 403) { telNarrow = false; r = await _fetch(API + '/all/telemetry/all', { headers: hdr }); }
+    if (tk !== TOKEN || onAuth(r, tk) || !r.ok) return;
+    const j = await r.json(), by = {}, now = Date.now() / 1000;
+    (j.result || []).forEach(it => by[it.id] = it.telemetry || {});
+    // /connections нужен только тем, у кого данные не свежие
+    const cs = await Promise.all(devices.map(d => { const t = by[d.id], ts = t && t.timestamp ? t.timestamp.value : null; return ts && now - ts < 25 ? true : connOf(d.id); }));
+    if (tk !== TOKEN) return;
+    devices.forEach((d, i) => applyTele(d, by[d.id], cs[i]));
+    updCount();
+    devices.forEach(d => paintRow(d.id)); renderMap(); focusPending();
+    if (FLT || SORT) render(false, true);
+  } catch (e) { }
+  finally { polling = false; }
+}
+
+// короткий адрес для списка: Nominatim просит не чаще 1 запроса в секунду, результаты кэшируются
+let geoQ = Promise.resolve();
+function geoQueue(id, key, la, lo) {
+  const s = ST[id]; if (!s || s.pend === key) return;
+  s.pend = key;
+  geoQ = geoQ.then(async () => {
+    let wait = false;
+    try {
+      if (!GEO[key] && Date.now() >= geoPause) {
+        wait = true;
+        const r = await _fetch(`${NOMINATIM}/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=17&addressdetails=1&accept-language=${ALANG()}`);
+        if (r.status === 429) geoPause = Date.now() + 90000;
+        else if (!r.ok) NEG[key] = Date.now() + 600000;
+        else {
+          const g = await r.json(), a = g.address || {};
+          const road = a.road || a.pedestrian || a.footway || a.path || a.cycleway;
+          const street = [road, a.house_number].filter(Boolean).join(', ');
+          const poi = g.name && g.name !== road ? g.name : '';
+          const area = a.city_district || a.suburb || a.neighbourhood || a.quarter || a.borough || a.city || a.town || a.village || a.hamlet || a.municipality || a.county;
+          const txt = [street || poi, area].filter(Boolean).join(' · ');
+          if (txt) {
+            const ks = Object.keys(GEO); while (ks.length >= 300) delete GEO[ks.shift()];   // выкидываем самые старые, а не весь кэш
+            GEO[key] = txt; try { localStorage.setItem('segway-geo', JSON.stringify(GEO)); } catch (e) { }
+          } else NEG[key] = Date.now() + 6 * 3600 * 1000;
+        }
+      }
+      if (GEO[key] && ST[id] && ST[id].wantKey === key) { ST[id].addr = GEO[key]; ST[id].addrKey = key; paintRow(id); }   // только если позиция не успела уйти
+    } catch (e) { }
+    if (ST[id]) ST[id].pend = null;
+    if (wait) await sleep(1100);
+  });
+}
+const onList = () => TOKEN && !document.hidden && !$('p1').classList.contains('hide');
+setInterval(() => { if (onList() && follow && selId !== null && !REF[selId]) pollOne(selId); }, 5000);   // слежение: свежая позиция каждые 5 с
+setInterval(() => { if (onList()) pollStatus(); }, 30000);                       // свежие данные каждые 30 с
+setInterval(() => { if (onList()) devices.forEach(d => paintRow(d.id)); }, 15000); // «2 мин назад» тикает сам
+const onDev = () => TOKEN && cur && !document.hidden && !$('p2').classList.contains('hide');
+setInterval(() => { if (onDev() && !connecting) readStatus(true); }, 12000);     // на экране самоката статус и «на связи» обновляются сами
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopLocate(true);                                          // геолокация не работает в фоне
+  else if (locWanted && watchId === null) startLocate(true);
+  if (onList()) pollStatus(); else if (onDev() && !connecting) readStatus(true);
+});
+
+function openDev(d) {
+  cur = d; pendingLock = null; ambLoad(d.id);
+  $('dname').textContent = d.name || '<noname>';
+  $('dinfo').textContent = idLine(d);
+  heroKey = null; connecting = true; setHero(undefined);
+  lay('p2', leaveDev); nav($('p1'), $('p2'));
+  log(T('Выбрано #') + d.id);
+  connect();
+}
+
+async function connect() {
+  const my = ++connId;
+  connecting = true; setConn(false); lastTs = null; lastT = null;
+  log(T('Подключение к самокату...'));
+  // всё параллельно: показать последние данные и сразу запросить свежие
+  const ask = wake(cur.id);   // если только что будили с карты (<20 с), второй раз не шлём
+  await readStatus();
+  await ask;
+  for (let i = 0; i < 20 && !conn; i++) {
+    await sleep(1500);
+    if (my !== connId) return;
+    await readStatus();
+  }
+  if (my === connId && conn) { await sleep(2000); if (my === connId) await readStatus(); }
+  if (my === connId) { connecting = false; connUI(); log(conn ? T('Связь установлена') : T('Самокат не отвечает. Нажми «Запросить свежие данные»')); }
+}
+
+// будим самокат (s6 + d0); не чаще раза в 20 с, если не force
+const WAKE = {};
+function wake(id, force) {
+  if (!force && Date.now() - (WAKE[id] || 0) < 20000) return Promise.resolve([]);
+  WAKE[id] = Date.now();
+  return Promise.all([put('s6', {}, true, id), put('d0', {}, true, id)]);
+}
+async function put(name, props, force, devId) {
+  const online = devId === undefined ? conn : !!(ST[devId] && ST[devId].conn);
+  if (!online && !force) { log(T('Нет связи с самокатом')); return { errors: [{ reason: T('Нет связи с самокатом'), offline: true }] }; }
+  log(T('Отправка ') + name + '...');
+  const tk = TOKEN;
+  try {
+    const r = await fetch(`${API}/${devId === undefined ? cur.id : devId}/settings/${name}`, {
+      method: 'PUT', headers: hdr,
+      body: JSON.stringify({ properties: props, address: 'connection' })
+    });
+    if (onAuth(r, tk)) return;
+    const j = await r.json();
+    log(j);
+    return j;
+  } catch (e) { log(T('Ошибка: ') + e); return { errors: [{ reason: String(e && e.message || e) }] }; }
+}
+const send = val => put('r0', { key_time: 1, lock: val, user_id: '' });
+
+async function refresh() {
+  const r = await wake(cur.id, true);
+  log(T('Жду ответ самоката...'));
+  setTimeout(readStatus, 4000);
+  return r.find(x => !x || x.errors) || r[1];
+}
+
+const ADV = {
+  s1:  { operation: 2 },
+  s4:  { low_speed_limit: 10, medium_speed_limit: 15, high_speed_limit: 20 },   // в Норвегии для самокатов 20 км/ч
+  s7:  { headlight_switch: true },
+  v0:  { content: 'Hello' },
+  l5:  { operation: 0 },
+  j1:  {},
+  b0:  {},
+  p2:  {},
+  g0:  {},
+  m1:  {}
+};
+function initAdv() {
+  $('advname').innerHTML = Object.keys(ADV).map(k => `<option value="${k}">${k.toUpperCase()}</option>`).join('');
+  const upd = () => $('advjson').value = JSON.stringify(ADV[$('advname').value]);
+  $('advname').onchange = upd; upd();
+}
+initAdv();
+$('advsend').onclick = () => {
+  let props; try { props = JSON.parse($('advjson').value); } catch { snack(T('Кривой JSON')); wig(); return log(T('Кривой JSON')); }
+  const n = $('advname').value;
+  if (n === 's1' && !confirm(T('Команда S1 перезагрузит IoT. Отправить?'))) return;
+  if (n === 's7' && props.throttle_response === true && isLocked()) { snack(T('Самокат заблокирован — курок газа включится при разблокировке')); return wig(); }
+  act($('advsend'), () => put(n, props), T('Команда ') + n.toUpperCase() + T(' отправлена'));
+};
+$('refresh').onclick = () => act($('refresh'), refresh, T('Запрос отправлен — жду ответ самоката'));
+async function playSound(v, devId, force) {
+  v = String(v).trim();
+  const asNum = v !== '' && !isNaN(v);
+  let j = await put('v0', { content: asNum ? +v : v }, !!force, devId);
+  const err = j && j.errors && j.errors[0] && j.errors[0].reason || '';
+  if (err.includes('invalid type')) {            // тип не подошёл — пробуем другой
+    j = await put('v0', { content: asNum ? v : +v }, !!force, devId);
+  }
+  return j;
+}
+// V0: 1 — Geofence (нарастающий), 2 — Find (найти), 3 — Low battery (серия гудков)
+$('vgeo').onclick = () => act($('vgeo'), () => playSound(1), T('Нарастающий сигнал отправлен'), ok => ok && eq(false));
+$('vfind').onclick = () => act($('vfind'), () => playSound(2), T('Сигнал «Найти» отправлен'), ok => ok && eq(false));
+$('vlow').onclick = () => act($('vlow'), () => playSound(3), T('Серия гудков отправлена'), ok => ok && eq(true));
+
+// V1: громкость (обычная / тревоги); значения запоминаются
+let VOL = { n: 7, a: 7 }; try { VOL = Object.assign(VOL, JSON.parse(localStorage.getItem('segway-vol') || '{}')); } catch (e) { }
+function paintVol() { $('nvol').value = VOL.n; $('avol').value = VOL.a; $('nvv').textContent = VOL.n; $('avv').textContent = VOL.a; }
+$('nvol').oninput = () => { VOL.n = +$('nvol').value; paintVol(); };
+$('avol').oninput = () => { VOL.a = +$('avol').value; paintVol(); };
+paintVol();
+$('vapply').onclick = () => act($('vapply'), async () => {
+  try { localStorage.setItem('segway-vol', JSON.stringify(VOL)); } catch (e) { }
+  return put('v1', { abnormal_volume: VOL.a, mode: 2, normal_volume: VOL.n, sound_enable_mask: '1111111111' });
+}, T('Громкость применена'));
+
+$('hlon').onclick = () => act($('hlon'), () => put('s7', { headlight_switch: true }), T('Фара включена'), ok => ok && hl(true));
+const isLocked = () => !!HS && HS.locked === true;
+const throttle = (on, devId, force) => put('s7', { throttle_response: on }, !!force, devId);
+$('tgon').onclick = () => {
+  if (isLocked()) { snack(T('Самокат заблокирован — курок газа включится при разблокировке')); return wig(); }
+  act($('tgon'), () => throttle(true), T('Курок газа включён'), ok => ok && tg(true));
+};
+$('tgoff').onclick = () => act($('tgoff'), () => throttle(false), T('Курок газа выключен'), ok => ok && tg(false));
+$('hloff').onclick = () => act($('hloff'), () => put('s7', { headlight_switch: false }), T('Фара выключена'), ok => ok && hl(false));
+// Подсветка руля N3: ambient_modes = «Заблокирован&Разблокирован&Ошибка».
+// Сегмент из 3 цифр: режим (1 выкл, 2 постоянно, 4 дыхание) + яркость (1–3) + цвет (1–7). Пример: 432&233&432
+const AMB_SETTING = 'n3';   // настройка N3 (если имя другое — поменять здесь)
+const AMB_STATES = ['Заблокирован', 'Разблокирован', 'Ошибка'];
+const AMB_MODES = [['Выкл', 1], ['Постоянно', 2], ['Дыхание', 4]];
+const AMB_BRIGHT = ['Низкая', 'Средняя', 'Высокая'];
+const AMB_COLORS = [['Зелёный', '#22c55e'], ['Красный', '#ef4444'], ['Жёлтый', '#facc15'], ['Синий', '#2563eb'], ['Голубой', '#38bdf8'], ['Фиолетовый', '#a855f7'], ['Белый', '#f5f5f5']];   // порядок = номер цвета 1–7: 1 зелёный, 2 красный, 3 жёлтый, 4 синий, 5 голубой, 6 фиолетовый, 7 белый
+const AMB_DEF = [[4, 3, 2], [2, 3, 3], [4, 3, 2]];   // заблокирован: дыхание, высокая, красный · разблокирован: постоянно, высокая, жёлтый · ошибка: дыхание, высокая, красный
+const AMBK = 'segway-amb';
+let amb = AMB_DEF.map(a => a.slice()), as = 1, aBuilt = false;   // as — какое состояние правим (по умолчанию «Разблокирован»)
+const ambStr = () => amb.map(a => a.join('')).join('&');
+function ambParse(str) {
+  const p = String(str || '').trim().split('&'); if (p.length !== 3) return null;
+  const out = []; for (const x of p) { if (!/^[124][123][1-7]$/.test(x)) return null; out.push([...x].map(Number)); }
+  return out;
+}
+function ambSave() { try { const o = JSON.parse(localStorage.getItem(AMBK) || '{}'); o[cur ? cur.id : '_'] = ambStr(); localStorage.setItem(AMBK, JSON.stringify(o)); } catch (e) { } }
+function ambLoad(id) {
+  let v = null; try { v = ambParse((JSON.parse(localStorage.getItem(AMBK) || '{}'))[id]); } catch (e) { }
+  amb = v || AMB_DEF.map(a => a.slice()); as = 1; ambUI();
+}
+// элементы создаются один раз, дальше только меняются состояния — так работают анимации выбора
+function ambUI(keepInput) {
+  if (!aBuilt) {
+    aBuilt = true;
+    AMB_STATES.forEach((n, i) => { const b = document.createElement('button'); b.className = 'sg'; b.onclick = () => { as = i; ambUI(); }; $('astate').appendChild(b); });
+    AMB_COLORS.forEach((c, i) => {
+      const d = document.createElement('button');
+      const rgb = [1, 3, 5].map(k => parseInt(c[1].slice(k, k + 2), 16));
+      const dark = (rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114) > 150;
+      d.className = 'cw'; d.style.cssText = `--cc2:${c[1]};--ck:${dark ? '#1a1a1a' : '#fff'}`;
+      d.innerHTML = ic('check') + `<span class="cn">${i + 1}</span>`;
+      d.onclick = () => { amb[as][2] = i + 1; ambUI(); };
+      $('lcolors').appendChild(d);
+    });
+    AMB_MODES.forEach(m => { const b = document.createElement('button'); b.className = 'sg'; b.onclick = () => { amb[as][0] = m[1]; ambUI(); }; $('lmodes').appendChild(b); });
+    AMB_BRIGHT.forEach((n, i) => { const b = document.createElement('button'); b.className = 'sg'; b.onclick = () => { amb[as][1] = i + 1; ambUI(); }; $('lbright').appendChild(b); });
+  }
+  const [m, b, c] = amb[as];
+  [...$('astate').children].forEach((x, i) => x.classList.toggle('on', i === as));
+  [...$('lcolors').children].forEach((x, i) => x.classList.toggle('on', i === c - 1));
+  [...$('lmodes').children].forEach((x, i) => x.classList.toggle('on', AMB_MODES[i][1] === m));
+  [...$('lbright').children].forEach((x, i) => x.classList.toggle('on', i === b - 1));
+  $('lcard').style.setProperty('--cc', AMB_COLORS[c - 1][1]);
+  $('pv').className = 'pv ' + (m === 1 ? 'off' : m === 4 ? 'm2' : 'm0');
+  $('pv').style.filter = `brightness(${[.5, .78, 1][b - 1]})`;
+  if (!keepInput) $('lamb').value = ambStr();
+  lightLabels();
+}
+ambUI();
+$('lamb').oninput = () => { const v = ambParse($('lamb').value); if (v) { amb = v; ambUI(true); } };
+$('lsend').onclick = () => act($('lsend'), () => put(AMB_SETTING, { ambient_modes: ambStr() }), T('Подсветка применена'), ok => ok && ambSave());
+$('lreset').onclick = () => { amb = AMB_DEF.map(a => a.slice()); ambUI(); };
+$('lraw').onclick = () => {
+  const v = ambParse($('lamb').value); if (!v) { snack(T('Неверный формат')); return wig(); }
+  amb = v; ambUI();
+  act($('lraw'), () => put(AMB_SETTING, { ambient_modes: ambStr() }), T('Подсветка применена'), ok => ok && ambSave());
+};
+$('reboot').onclick = () => { if (confirm(T('Перезагрузить IoT?'))) act($('reboot'), () => put('s1', { operation: 2 }), T('IoT перезагружается')); };
+
+const battery = () => put('c0', { action: 0, time: 0 });
+
+let geoSeq = 0;
+async function geocode(lat, lon) {
+  const my = ++geoSeq, id = cur && cur.id;
+  try {
+    const r = await _fetch(`${NOMINATIM}/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=${ALANG()}`);
+    if (my !== geoSeq || !cur || cur.id !== id) return;   // ответ для другого самоката или позиции — не подставляем
+    if (r.status === 429) geoPause = Date.now() + 90000;
+    if (!r.ok) return;
+    const j = await r.json(), a = j.address || {};
+    if (my !== geoSeq) return;
+    const road = a.road || a.pedestrian || a.footway || a.path || a.cycleway;
+    const street = [road, a.house_number].filter(Boolean).join(', ');
+    const poi = j.name && j.name !== road ? j.name : '';
+    const district = a.city_district || a.suburb || a.neighbourhood || a.quarter || a.borough;
+    const city = a.city || a.town || a.village || a.hamlet || a.municipality || a.county;
+    const uniq = arr => arr.filter(Boolean).filter((x, i, c) => c.indexOf(x) === i);
+    const l1 = street || poi;
+    const l2 = uniq([street ? poi : '', district, city]).join(', ');
+    const l3 = uniq([a.state, a.postcode, a.country]).filter(x => x !== city).join(', ');
+    if (!l1 && !l2) return;                       // ничего не нашли — оставляем координаты
+    const set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+    set('addr', l1 || l2); set('addr2', l1 ? l2 : ''); set('addr3', l3);
+    set('addr4', `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`);
+  } catch (e) { /* оставляем координаты */ }
+}
+
+// контейнер карты живёт отдельно от HTML плитки: плитка перерисовывается, а карта и её зум остаются
+const mapEl = document.createElement('div'); mapEl.id = 'map'; mapEl.className = 'map';
+let lmap = null, lmark = null;
+function killMap() { try { if (lmap) lmap.remove(); } catch (e) {} lmap = null; lmark = null; }
+function syncMap(la, lo) {
+  if (typeof L === 'undefined' || !mapEl.isConnected) return;
+  if (!lmap || lmap._container !== mapEl) {
+    killMap();
+    lmap = L.map(mapEl, { zoomControl: true }).setView([la, lo], 17);
+    L.tileLayer(TILES.url, { maxZoom: TILES.max, maxNativeZoom: TILES.native, attribution: TILES.attr }).addTo(lmap);
+    lmark = L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: 'mk', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(lmap);
+    return;
+  }
+  lmap.invalidateSize(); lmark.setLatLng([la, lo]);
+  if (!lmap.getBounds().pad(-0.3).contains([la, lo])) lmap.panTo([la, lo]);   // двигается только метка; камера — когда она подошла к краю
+}
+
+// плитки обновляются по месту: не мигают при частом опросе, карта не пересоздаётся
+function paint(tiles) {
+  const box = $('tele'); let posChanged = false;
+  tiles.forEach((x, i) => {
+    let el = box.children[i];
+    if (!el || el.dataset.k !== x[1]) {
+      const n = document.createElement('div');
+      n.dataset.k = x[1]; n.style.setProperty('--i', i);
+      n.innerHTML = '<div class="k"></div><div class="v"></div>';
+      el ? box.replaceChild(n, el) : box.appendChild(n);
+      el = n;
+    }
+    el.className = `tile ${x[3] || ''}`;
+    const kk = el.querySelector('.k'), lab = T(x[1]);
+    if (kk.dataset.t !== lab) { kk.innerHTML = ic(x[0]) + lab; kk.dataset.t = lab; }
+    const v = el.querySelector('.v'), isPos = x[1] === 'Позиция';
+    let tgt = v;
+    if (isPos) {
+      tgt = v.querySelector('.pt');
+      if (!tgt) { v.innerHTML = '<div class="pt"></div>'; tgt = v.firstChild; }
+      if (mapEl.parentNode !== v) v.appendChild(mapEl);
+    }
+    if (v.dataset.h !== x[2]) {
+      const had = v.dataset.h !== undefined;
+      tgt.innerHTML = x[2]; v.dataset.h = x[2];
+      if (had) { v.classList.remove('chg'); void v.offsetWidth; v.classList.add('chg'); }
+      if (x[1] === 'Позиция') posChanged = true;
+    }
+  });
+  while (box.children.length > tiles.length) box.lastChild.remove();
+  moreLabel();
+  return posChanged;
+}
+function moreLabel() {
+  const on = $('tele').classList.contains('all'), n = $('tele').querySelectorAll('.tile.sec').length;
+  $('tmoret').textContent = on ? T('Скрыть') : T('Все показания · ') + n;
+}
+$('tmore').onclick = () => { const on = $('tele').classList.toggle('all'); $('tmore').classList.toggle('open', on); moreLabel(); };
+
+let lastT = null;
+function renderTele() {
+  const { t, ts } = lastT;
+    const yn = (v, a, b) => v === undefined ? '—' : (v ? a : b);
+    const num = (v, u = '') => v === undefined ? '—' : esc(v) + u;
+    const NB = '\u00A0';
+    const lv = t['scooter.battery.level'];
+    const bar = lv === undefined ? '' : `<span class="bar"><b style="width:${Math.max(0, Math.min(100, +lv || 0))}%"></b></span>`;
+    const ecu = t['ecu.error.code'];
+    const ecuOk = ecu === undefined || ecu === '0' || ecu === 0;
+    const tiles = [
+      ['battery', 'Заряд', num(lv, '%') + bar, 'acc'],
+      ['map', 'Запас хода', num(t['remaining.range'], NB + T('км'))],
+      ...(capOf(t) ? [['bolt', 'Ёмкость АКБ', mah(capOf(t)), 'txt']] : []),
+      ['speed', 'Скорость', num(t['position.speed'], NB + T('км/ч'))],
+      ['ruler', 'Пробег', t['total.mileage'] === undefined ? '—' : Math.round(t['total.mileage']).toLocaleString(LOC()) + NB + T('км')],
+    ];
+    let ll = null;
+    if (t['position.latitude'] !== undefined) {
+      ll = [t['position.latitude'], t['position.longitude']];
+      const la = +ll[0], lo = +ll[1];
+      tiles.push(['pin', 'Позиция', `<a id="addr" href="geo:${la},${lo}?q=${la},${lo}">${la}, ${lo}</a><div id="addr2" class="a2"></div><div id="addr3" class="a3"></div><div id="addr4" class="coo"></div>`, 'wide']);
+    }
+    tiles.push(
+      ['lock', 'Самокат', yn(t['lock.status'], T('заблокирован'), T('разблокирован')), 'txt sec'],
+      ['unlock', 'Крышка АКБ', yn(t['battery.lock.status'], T('закрыта'), T('открыта')), 'txt sec'],
+      ['bolt', 'Режим скорости', num(t['speed.mode']), 'sec'],
+      ['thermo', 'Темп. АКБ', num(t['battery.temperature.1'], '°C'), 'sec'],
+      ['signal', 'GSM', num(t['gsm.signal.level'], '%'), 'sec'],
+      ['report', 'Ошибка ECU', ecu === undefined ? '—' : (ecuOk ? T('нет') : esc(ecu)), ecuOk ? 'txt sec' : 'txt bad'],
+      ['warn', 'Падение', yn(t['fall.alarm.status'], T('тревога'), T('нет')), t['fall.alarm.status'] ? 'txt bad' : 'txt sec'],
+      ['clock', 'Обновлено', ts ? new Date(ts * 1000).toLocaleString(LOC()) : '—', 'wide sec'],
+    );
+    const keys = Object.keys(t).sort();
+    $('raw').textContent = keys.map(k => k + ' = ' + (typeof t[k] === 'object' ? JSON.stringify(t[k]) : t[k])).join('\n');
+    $('rawn').textContent = keys.length + T(' параметров') + (keys.some(k => /capac/i.test(k)) ? T(' · есть capacity') : '');
+    const posChanged = paint(tiles);
+  return { ll, posChanged };
+}
+
+let stRun = false, pendingLock = null;
+async function readStatus(quiet) {
+  if (quiet && stRun) return;
+  const my = connId, tk = TOKEN, d = cur; if (!d) return;
+  stRun = true;
+  if (!quiet) log(T('Запрос...'));
+  try {
+    const f = quiet ? _fetch : fetch;   // фоновый опрос идёт мимо индикатора загрузки
+    // «на связи» считаем так же, как в списке: по активному соединению flespi (+ свежие данные)
+    const [r, c] = await Promise.all([f(`${API}/${d.id}/telemetry/all`, { headers: hdr }), connOf(d.id)]);
+    if (my !== connId) return;
+    if (onAuth(r, tk)) return;
+    const j = await r.json();
+    if (my !== connId) return;
+    if (!r.ok || !j.result || !j.result[0]) return log(j);
+    const t = {}, raw = j.result[0].telemetry || {};
+    for (const k in raw) t[k] = raw[k].value;
+    const ts = raw['timestamp'] ? raw['timestamp'].value : null;
+    lastT = { t, ts };
+    applyTele(d, raw, c); updCount(); paintRow(d.id);
+    const { ll, posChanged } = renderTele();
+    setConn(ST[d.id].conn === true);
+    if (ts) lastTs = ts;
+    const lv = t['lock.status'];
+    if (pendingLock && lv !== undefined && !!lv === pendingLock.want) pendingLock = null;   // самокат подтвердил
+    setHero(lv === undefined ? undefined : !!lv, conn ? (pendingLock ? 'Ждём подтверждения самоката…' : undefined) : 'Данные не свежие · нет связи');
+    if (!quiet) log(conn ? T('Статус обновлён') : T('Статус обновлён (данные не свежие, связи нет)'));
+    if (ll) {
+      if (posChanged) geocode(ll[0], ll[1]);
+      syncMap(+ll[0], +ll[1]);
+    } else killMap();
+    return true;
+  } catch (e) { if (!quiet) log(T('Ошибка: ') + e); }
+  finally { stRun = false; }
+}
+// после lock/unlock статус меняем только когда самокат его подтвердил
+async function confirmLock(want) {
+  const p = pendingLock = { want }, my = connId;
+  if (HS && !HS.u) setHero(HS.locked, 'Ждём подтверждения самоката…');
+  for (let i = 0; i < 8; i++) {
+    await sleep(i ? 1500 : 2000);
+    if (my !== connId || pendingLock !== p) return;
+    await readStatus(true);
+    if (pendingLock !== p) return;
+  }
+  if (pendingLock === p) { pendingLock = null; snack(T('Самокат не подтвердил команду')); wig(); if (HS && !HS.u) setHero(HS.locked); }
+}
+
+$('load').onclick = () => act($('load'), load, T('Список обновлён'));
+let fT; $('filter').oninput = () => { clearTimeout(fT); fT = setTimeout(() => render(false, true), 200); };
+function chipsUI() { $('chips').querySelectorAll('button').forEach(b => { const on = b.dataset.s !== undefined ? SORT === b.dataset.s : FLT === b.dataset.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+$('chips').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.s !== undefined) { SORT = SORT === b.dataset.s ? '' : b.dataset.s; if (SORT === 'dist' && !meMk) startLocate(false); }
+  else FLT = b.dataset.f;
+  chipsUI(); render(false, true);
+};
+chipsUI();
+function leaveDev() { pendingLock = null; tgReset(); lastT = null; connId++; connecting = false; setConn(false); killMap(); $('tele').innerHTML = ''; $('tele').classList.remove('all'); $('tmore').classList.remove('open'); nav($('p2'), $('p1'), true); load(); }
+$('back').onclick = () => { unlay('p2'); leaveDev(); };
+$('unlock').onclick = () => { let tf = false; act($('unlock'), async () => {
+  const j = await send(UNLOCK_VALUE);            // сначала разблокируем, потом включаем курок
+  if (!j || j.errors) return j;
+  const t = await throttle(true); tf = !t || !!t.errors; if (!tf) tg(true);
+  return j;
+}, T('Команда «Разблокировать» отправлена'), ok => { if (ok) { confirmLock(false); if (tf) snack(T('Разблокирован, но курок газа не включился — включите вручную')); } }); };
+$('dolock').onclick = () => { let tf = false; act($('dolock'), async () => {
+  const t = await throttle(false);               // сначала выключаем курок, потом блокируем
+  tf = !t || !!t.errors; if (!tf) tg(false);
+  return send(LOCK_VALUE);
+}, T('Команда «Заблокировать» отправлена'), ok => { if (ok) { confirmLock(true); if (tf) snack(T('Заблокирован, но курок газа не выключился — выключите вручную')); } }); };
+$('rawcopy').onclick = () => act($('rawcopy'), async () => { await navigator.clipboard.writeText($('raw').textContent); return {}; }, T('Скопировано'));
+$('status').onclick = () => act($('status'), readStatus, T('Статус обновлён'));
+$('battery').onclick = () => { if (confirm(T('Открыть крышку АКБ?'))) act($('battery'), battery, T('Команда на открытие крышки отправлена')); };
+setConn(false);
+$('login').onclick = () => {
+  const t = $('tok').value.trim();
+  if (!t) { const c = $('lgc'); c.classList.remove('shk'); void c.offsetWidth; c.classList.add('shk'); snack(T('Введи токен')); return log(T('Введи токен')); }
+  if (TOKEN && t !== TOKEN) resetData();
+  unlay('add'); setTok(t); accAdd(t, $('accname').value.trim());
+  $('accname').value = ''; $('lcancel').style.display = 'none';
+  nav($('p0'), $('p1'));
+  load();
+};
+const cancelAdd = () => { $('lcancel').style.display = 'none'; nav($('p0'), $('p1'), true); };
+$('accadd').onclick = () => { closeSheets(); $('tok').value = ''; $('accname').value = ''; $('lcancel').style.display = ''; lay('add', cancelAdd); nav($('p1'), $('p0')); };
+$('lcancel').onclick = () => { unlay('add'); cancelAdd(); };
+$('tok').onkeydown = $('accname').onkeydown = e => { if (e.key === 'Enter') $('login').click(); };
+$('logout').onclick = () => { if (confirm(T('Выйти и забыть токен?'))) forgetAcc(TOKEN); };
+/* ───────── Карта самокатов ───────── */
+let gm = null, mkL = null, selId = null, meMk = null, fitted = false, PINLL = {}, follow = false, followKey = '';
+const SHEETS = ['sdev', 'slist', 'smenu'], INERT = '#gmap, #menub, #listb, .gb';
+let opener = null;
+const sheetOn = () => SHEETS.some(s => $(s).classList.contains('on'));
+function restoreFocus() { if (opener && opener.isConnected) { try { opener.focus(); } catch (e) { } } opener = null; }
+function openSheet(id) {
+  const modal = id !== 'sdev';
+  if (modal && !sheetOn()) opener = document.activeElement;
+  SHEETS.forEach(s => $(s).classList.toggle('on', s === id));
+  $('scrim').classList.toggle('on', modal); $('p1').classList.toggle('sel', !modal);
+  document.querySelectorAll(INERT).forEach(e => { e.inert = modal; });   // фон недоступен ни мышью, ни клавиатурой
+  if (modal) setTimeout(() => { const f = $(id).querySelector('.sx'); if (f && $(id).classList.contains('on')) f.focus(); }, 80);
+  else restoreFocus();
+  syncOv();
+}
+function closeSheets() {
+  SHEETS.forEach(s => $(s).classList.remove('on')); $('scrim').classList.remove('on'); $('p1').classList.remove('sel');
+  document.querySelectorAll(INERT).forEach(e => { e.inert = false; });
+  restoreFocus(); syncOv();
+}
+function back2() { if (selId !== null && devices.some(d => d.id === selId)) openSheet('sdev'); else closeSheets(); }
+function deselect() { selId = null; follow = false; closeSheets(); drawPins(); clearHash(); }
+// одна запись в history на любой оверлей (шторка или сканер): системная «Назад» закрывает его, а не выходит из приложения
+function closeOverlay() { if (scRun) stopScan(); else if ($('slist').classList.contains('on') || $('smenu').classList.contains('on')) back2(); else deselect(); }
+function syncOv() { if (scRun || sheetOn()) lay('ov', closeOverlay); else unlay('ov'); }
+function initMap() {
+  gm = L.map('gmap', { zoomControl: false, attributionControl: false, zoomSnap: .5 }).setView([60.39, 5.32], 12);
+  L.tileLayer(TILES.url, { maxZoom: TILES.max, maxNativeZoom: TILES.native, attribution: TILES.attr }).addTo(gm);
+  L.control.attribution({ position: 'bottomright', prefix: false }).addTo(gm);
+  mkL = L.layerGroup().addTo(gm);
+  gm.on('dragstart', () => { follow = false; });   // потянули карту руками — слежение выключено
+  gm.on('zoomend', drawPins); gm.on('click', () => { if (selId !== null) deselect(); });
+}
+function renderMap() {
+  if ($('p1').classList.contains('hide') || typeof L === 'undefined') return;
+  if (!gm) initMap();
+  gm.invalidateSize();
+  const ll = devices.filter(d => ST[d.id] && ST[d.id].la !== undefined).map(d => [+ST[d.id].la, +ST[d.id].lo]);
+  if (!fitted && ll.length) { fitted = true; gm.fitBounds(L.latLngBounds(ll), { padding: [70, 70], maxZoom: 16, animate: false }); }
+  drawPins(); $('lbn').textContent = devices.length || '';
+}
+function pinIcon(d, sel) {
+  const s = ST[d.id] || {}, low = s.bat !== undefined && +s.bat < 20, w = s.bat === undefined ? 0 : Math.max(0, Math.min(100, +s.bat));
+  return L.divIcon({ className: 'gp', iconSize: [46, 54], iconAnchor: [23, 52],
+    html: `<div class="pin ${s.conn === true ? 'on' : 'off'}${low ? ' low' : ''}${sel ? ' sel' : ''}">${ic('scooter')}<span class="pb"><b style="width:${w}%"></b></span></div>` });
+}
+// камера едет за выбранным самокатом, пока он двигается
+// на сколько сдвинуть центр карты вниз, чтобы пин оказался в середине видимой части над карточкой
+const sheetShift = () => Math.max(80, Math.round(($('sdev').offsetHeight + 24) / 2));
+const FOCUS_Z = 17;
+let flyUntil = 0;   // пока камера летит к самокату, слежение её не перебивает
+function followTick() {
+  if (!follow || selId === null || !gm || Date.now() < flyUntil) return;
+  const s = ST[selId]; if (!s || s.la === undefined) return;
+  const key = s.la + ',' + s.lo; if (key === followKey) return;
+  followKey = key;
+  const z = gm.getZoom(), ll = PINLL[selId] || L.latLng(+s.la, +s.lo);
+  gm.panTo(gm.unproject(gm.project(ll, z).add([0, sheetShift()]), z), { animate: true, duration: .8 });
+}
+// камера летит к самокату и приближается минимум до уровня улицы (если уже ближе — зум не трогаем)
+function flyToDev(id) {
+  const s = ST[id]; if (!gm || !s || s.la === undefined) return false;
+  const ll = PINLL[id] || L.latLng(+s.la, +s.lo), z = Math.max(gm.getZoom(), FOCUS_Z);
+  flyUntil = Date.now() + 1500; gm.once('moveend', () => { flyUntil = 0; followTick(); });
+  gm.flyTo(gm.unproject(gm.project(ll, z).add([0, sheetShift()]), z), z, { duration: .8 });
+  return true;
+}
+function drawPins() {
+  if (!gm) return;
+  mkL.clearLayers(); PINLL = {};
+  const pts = devices.filter(d => ST[d.id] && ST[d.id].la !== undefined).map(d => { const ll = L.latLng(+ST[d.id].la, +ST[d.id].lo); return { d, ll, p: gm.latLngToContainerPoint(ll) }; });
+  const spider = gm.getZoom() >= 18;   // ближе уже не приблизить: самокаты рядом раскладываем веером
+  const used = new Set();
+  const single = o => L.marker(o.ll, { icon: pinIcon(o.d, o.d.id === selId), zIndexOffset: o.d.id === selId ? 1000 : 0 }).on('click', () => selectDev(o.d.id, true)).addTo(mkL);
+  pts.forEach(o => {
+    if (used.has(o)) return;
+    const grp = (o.d.id === selId && !spider) ? [o] : pts.filter(q => !used.has(q) && (spider || q.d.id !== selId) && q.p.distanceTo(o.p) < 46);
+    grp.forEach(q => used.add(q));
+    if (grp.length > 1 && spider) {
+      const c = L.latLngBounds(grp.map(q => q.ll)).getCenter(), cp = gm.latLngToContainerPoint(c), n = grp.length;
+      const R = n === 2 ? 32 : Math.max(46, 56 * n / (2 * Math.PI));
+      grp.sort((a, b) => String(a.d.id).localeCompare(String(b.d.id), undefined, { numeric: true }));
+      L.circleMarker(c, { radius: 4, weight: 2, color: '#fff', fillColor: '#1f2937', fillOpacity: 1, interactive: false }).addTo(mkL);
+      grp.forEach((q, k) => {
+        const a = n === 2 ? (k ? 0 : Math.PI) : -Math.PI / 2 + 2 * Math.PI * k / n;
+        const ll = gm.containerPointToLatLng(cp.add([R * Math.cos(a), R * Math.sin(a) + (n === 2 ? 0 : 0)]));
+        L.polyline([c, ll], { color: '#1f2937', weight: 2, opacity: .6, interactive: false }).addTo(mkL);
+        PINLL[q.d.id] = ll;
+        single({ d: q.d, ll });
+      });
+    } else if (grp.length > 1) {
+      const c = L.latLngBounds(grp.map(q => q.ll));
+      L.marker(c.getCenter(), { icon: L.divIcon({ className: 'gp', iconSize: [48, 48], iconAnchor: [24, 24], html: `<div class="cl">${grp.length}</div>` }) })
+        .on('click', () => gm.fitBounds(c, { padding: [90, 90], maxZoom: 19 })).addTo(mkL);
+    } else single(o);
+  });
+  followTick();
+}
+// блокировка / разблокировка прямо из карточки на карте (вместе с курком газа)
+async function devLock(id, lock) {
+  if (!(ST[id] && ST[id].conn === true)) await refreshOne(id);   // нет связи — сначала будим
+  const r0 = () => put('r0', { key_time: 1, lock: lock ? LOCK_VALUE : UNLOCK_VALUE, user_id: '' }, true, id);
+  let j, t;
+  if (lock) { t = await throttle(false, id, true); j = await r0(); }   // курок выключаем до блокировки
+  else { j = await r0(); if (!j || j.errors) return j; t = await throttle(true, id, true); }   // курок включаем после разблокировки
+  if (j && !j.errors) {
+    if (!t || t.errors) snack(lock ? T('Заблокирован, но курок газа не выключился — выключите вручную') : T('Разблокирован, но курок газа не включился — включите вручную'));
+    if (ST[id]) { ST[id].lockPend = { want: lock }; paintRow(id); }
+    confirmMapLock(id, lock);   // не ждём: кнопка освобождается сразу, статус меняется только по данным самоката
+  }
+  return j;
+}
+async function confirmMapLock(id, want) {
+  const tk = TOKEN, mine = ST[id] && ST[id].lockPend;
+  const got = () => { const s = ST[id]; return !!s && s.lock !== undefined && !!s.lock === want; };
+  for (let i = 0; i < 8 && tk === TOKEN && !got(); i++) { await sleep(i ? 1500 : 2000); await pollOne(id); }
+  const s = ST[id]; if (!s || tk !== TOKEN) return;
+  if (s.lockPend === mine) { delete s.lockPend; paintRow(id); }
+  if (!got()) snack(T('Самокат не подтвердил команду'));
+}
+function selectDev(id, pan, quiet) {
+  const d = devices.find(x => x.id === id); if (!d) return;
+  selId = id;
+  $('sdev').innerHTML = `<div class="dev" data-id="${d.id}"><span class="av">${ic('scooter')}<i class="bdg"></i></span><span class="tx"><b>${d.name ? esc(d.name) : '&lt;noname&gt;'}</b><small>${esc(idLine(d))}</small><div class="mt"></div><div class="loc"></div></span></div><div class="sact"><button class="fb pr" id="manage">${T('Управлять')}</button><button class="fb" id="sfind">${ic('bell')}${T('Издать звук')}</button><button class="ib" id="sclose" aria-label="${T('Закрыть')}">${ic('close')}</button></div><div class="sact" style="margin-top:8px"><button class="fb" id="slock">${ic('lock')}${T('Заблокировать')}</button><button class="fb" id="sunlock">${ic('unlock')}${T('Разблокировать')}</button></div>`;
+  $('manage').onclick = () => openDev(d);
+  $('sfind').onclick = () => act($('sfind'), async () => {
+    if (!(ST[id] && ST[id].conn === true)) await refreshOne(id);   // нет связи — сначала будим и ждём ответ
+    return playSound(2, id, true);
+  }, T('Сигнал «Найти» отправлен'), ok => ok && eq(false));
+  $('slock').onclick = () => act($('slock'), () => devLock(id, true), T('Команда «Заблокировать» отправлена'));
+  $('sunlock').onclick = () => act($('sunlock'), () => devLock(id, false), T('Команда «Разблокировать» отправлена'));
+  $('sclose').onclick = deselect;
+  ['sfind', 'slock', 'sunlock'].forEach(k => wrapAct($(k)));   // спиннер и для кнопок, созданных динамически (п.6)
+  $('sdev').setAttribute('aria-label', d.name || '#' + d.id);
+  paintRow(id);
+  if (quiet) return;
+  setHash(id); follow = true; followKey = ST[id] && ST[id].la !== undefined ? ST[id].la + ',' + ST[id].lo : '';   // первый наезд делает код ниже
+  openSheet('sdev'); drawPins();
+  refreshOne(id);   // при каждом нажатии принудительно обновляем самокат
+  if (pan) flyToDev(id);
+}
+function pick(d) { selectDev(d.id, true); }
+let pendingFocus = null, focusLock = false;
+// выделить самокат на карте: открыть карточку, подсветить пин и приблизить
+function focusDev(id) {
+  focusLock = true;
+  if ($('p1').classList.contains('hide')) return;
+  if (!gm) renderMap();
+  selectDev(id, false);
+  pendingFocus = flyToDev(id) ? null : id;   // позиция ещё не пришла — приблизим, как только появится
+}
+function focusPending() { if (pendingFocus !== null) focusDev(pendingFocus); }
+
+$('menub').onclick = () => { renderAccs(); openSheet('smenu'); };
+$('listb').onclick = () => openSheet('slist');
+$('scrim').onclick = back2;
+document.querySelectorAll('.sx').forEach(b => b.onclick = back2);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('p1').classList.contains('hide')) back2(); });
+addEventListener('load', renderMap);
+let watchId = null, accC = null, locWanted = false;
+function stopLocate(keep) {
+  if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+  watchId = null; if (!keep) locWanted = false; $('locb').classList.remove('seek');
+}
+function startLocate(resume) {   // resume = тихий перезапуск после возврата на вкладку
+  if (!gm || !navigator.geolocation) return resume ? 0 : snack(T('Геолокация недоступна'));
+  if (watchId !== null) return;
+  locWanted = true;
+  if (!resume) snack(T('Определяю местоположение…'));
+  $('locb').classList.add('seek');
+  let first = true;
+  watchId = navigator.geolocation.watchPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    if (meMk) { meMk.setLatLng(ll); accC.setLatLng(ll).setRadius(p.coords.accuracy); }
+    else {
+      accC = L.circle(ll, { radius: p.coords.accuracy, weight: 1, color: '#2563eb', fillOpacity: .12, interactive: false }).addTo(gm);
+      meMk = L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'gp', iconSize: [20, 20], html: '<div class="me"></div>' }) }).addTo(gm);
+    }
+    if (first) {
+      first = false; $('locb').classList.remove('seek'); $('locb').classList.add('on');
+      if (!resume) gm.flyTo(ll, Math.max(gm.getZoom(), 16));
+      if (SORT === 'dist') render(false, true);
+    }
+  }, () => {
+    if (!resume) snack(T('Геолокация недоступна'));
+    stopLocate(); $('locb').classList.remove('on');
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+}
+$('locb').onclick = () => {
+  if (meMk) { gm.flyTo(meMk.getLatLng(), Math.max(gm.getZoom(), 16)); if (watchId === null) startLocate(true); return; }
+  startLocate(false);
+};
+
+/* ── QR-сканер: BarcodeDetector, а если его нет — jsQR ── */
+let scStream = null, scRun = false, scDet = null, torchOn = false;
+// QR вида https://…/pass/qrcode/info/AF23T6 → код AF23T6; он лежит в metadata устройства
+function qrCode(raw) {
+  const s = String(raw).trim();
+  try { return decodeURIComponent(new URL(s).pathname.split('/').filter(Boolean).pop() || s).trim(); } catch (e) { return s; }
+}
+function metaHas(v, code) {
+  if (v == null) return false;
+  if (typeof v === 'object') {
+    // код может лежать и в имени свойства (ключе), и в значении
+    return Object.entries(v).some(([k, x]) => metaHas(k, code) || metaHas(x, code));
+  }
+  const s = String(v).trim().toUpperCase();
+  return s === code || s.endsWith('/' + code);
+}
+function findByQR(raw) {
+  const code = qrCode(raw).toUpperCase();
+  return devices.find(d => metaHas(d.metadata, code))
+    || devices.find(d => [d.id, d.ident, d.name].some(v => v != null && String(v).trim().toUpperCase() === code));
+}
+function onScan(raw) {
+  const d = findByQR(raw);
+  log('QR: ' + raw);
+  if (d) focusDev(d.id); else snack(T('Самокат не найден: ') + qrCode(raw));
+}
+// SRI для jsQR: посчитай хеш каждого файла и вставь в sri (иначе файл грузится без проверки, остаётся только защита CSP):
+//   curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A     → 'sha384-…'
+const JSQR_SRC = [
+  { src: 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js', sri: '' },
+  { src: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', sri: '' }
+];
+function loadJsQR() {   // пробуем несколько CDN по очереди; промис один на всех
+  if (typeof jsQR !== 'undefined') return Promise.resolve(true);
+  if (loadJsQR.p) return loadJsQR.p;
+  return loadJsQR.p = (async () => {
+    for (const src of JSQR_SRC) {
+      const ok = await new Promise(r => { const e = document.createElement('script'); e.src = src.src; if (src.sri) { e.integrity = src.sri; e.crossOrigin = 'anonymous'; } e.onload = () => r(true); e.onerror = () => { e.remove(); r(false); }; document.head.appendChild(e); });
+      if (ok && typeof jsQR !== 'undefined') return true;
+    }
+    loadJsQR.p = null;   // чтобы следующая попытка сканирования загрузила заново
+    return false;
+  })();
+}
+if (!('BarcodeDetector' in window)) loadJsQR();   // грузим заранее (iOS Safari без BarcodeDetector), чтобы старт был мгновенным
+async function startScan() {
+  if (scRun) return;
+  if (!window.isSecureContext) return snack(T('Камере нужен https — откройте сайт по https://'));
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return snack(T('Камера недоступна'));
+  const v = $('scv'); v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  $('scan').querySelector('.sfr').classList.remove('ok');
+  $('scan').classList.add('on'); scRun = true; syncOv();     // сначала показываем, чтобы iOS не отказал в play()
+  try {
+    try { scStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+    catch (e) { if (e && e.name === 'NotAllowedError') throw e; scStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+  } catch (e) {
+    stopScan();
+    return snack(e && e.name === 'NotAllowedError' ? T('Нет доступа к камере: разрешите её в настройках браузера для этого сайта') : T('Камера недоступна') + (e && e.name ? ' (' + e.name + ')' : ''));
+  }
+  if (!scRun) { stopScan(); return; }
+  v.srcObject = scStream; await v.play().catch(() => { });
+  const trk = scStream.getVideoTracks()[0], caps = trk && trk.getCapabilities ? trk.getCapabilities() : {};
+  torchOn = false; $('sfl').classList.remove('on'); $('sfl').classList.toggle('hide', !caps.torch);   // фонарик — только если камера его умеет
+  if ('BarcodeDetector' in window) { try { scDet = scDet || new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { scDet = null; } }
+  if (!scDet && !(await loadJsQR())) { stopScan(); return snack(T('Камера работает, но не загрузился модуль чтения QR (jsQR). Проверьте интернет или отключите блокировщик контента')); }
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  let busy = false;
+  const done = code => {
+    scRun = false;
+    $('scan').querySelector('.sfr').classList.add('ok');
+    if (navigator.vibrate) navigator.vibrate(30);
+    setTimeout(() => { stopScan(); onScan(code); }, 160);   // короткая вспышка рамки и сразу результат
+  };
+  const loop = async () => {
+    if (!scRun) return;
+    if (!busy && v.readyState >= 2 && v.videoWidth) {
+      busy = true;
+      try {
+        let code = '';
+        if (scDet) { const r = await scDet.detect(v); code = r[0] ? r[0].rawValue : ''; }
+        else {
+          const w = Math.min(640, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth); cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+          const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); code = r ? r.data : '';
+        }
+        if (code) return done(code);
+      } catch (e) { }
+      busy = false;
+    }
+    requestAnimationFrame(loop);   // каждый кадр, без искусственной паузы
+  };
+  loop();
+}
+function stopScan() { scRun = false; $('scan').querySelector('.sfr').classList.remove('ok'); if (scStream) scStream.getTracks().forEach(k => k.stop()); scStream = null; $('scv').srcObject = null; $('scan').classList.remove('on'); $('sfl').classList.add('hide'); torchOn = false; syncOv(); }
+$('scanb').onclick = startScan; $('scx').onclick = stopScan;
+$('sfl').onclick = async () => {
+  const trk = scStream && scStream.getVideoTracks()[0]; if (!trk) return;
+  try { await trk.applyConstraints({ advanced: [{ torch: !torchOn }] }); torchOn = !torchOn; $('sfl').classList.toggle('on', torchOn); $('sfl').setAttribute('aria-pressed', torchOn); } catch (e) { }
+};
+addEventListener('keydown', e => { if (e.key === 'Escape' && scRun) stopScan(); });
+
+/* ───────── применение языка ───────── */
+function heroText() {
+  if (!HS) return;
+  const { u, locked, note } = HS;
+  $('hs').textContent = u ? T('Состояние неизвестно') : locked ? T('Заблокирован') : T('Разблокирован');
+  $('hh').textContent = u ? (connecting ? T('Подключаюсь к самокату…') : conn ? T('Нажмите «Телеметрия», чтобы узнать') : T('Нет связи. Нажмите «Свежие данные»')) : T(note || 'По данным телеметрии');
+}
+function lightLabels() {
+  [...$('astate').children].forEach((x, i) => x.textContent = T(AMB_STATES[i]));
+  [...$('lcolors').children].forEach((d, i) => { d.title = (i + 1) + ' · ' + T(AMB_COLORS[i][0]); d.setAttribute('aria-label', d.title); });
+  [...$('lmodes').children].forEach((x, i) => x.textContent = T(AMB_MODES[i][0]));
+  [...$('lbright').children].forEach((x, i) => x.textContent = T(AMB_BRIGHT[i]));
+  const [m, b, c] = amb[as], md = AMB_MODES.find(x => x[1] === m)[0];
+  $('lcname').textContent = T(AMB_STATES[as]) + ' · ' + T(md).toLowerCase() + (m === 1 ? '' : ' · ' + T(AMB_BRIGHT[b - 1]).toLowerCase() + ' · ' + T(AMB_COLORS[c - 1][0]));
+}
+const TN = [], TA = [];
+{
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; n = w.nextNode();) { const k = n.nodeValue.trim(); if (TR.has(k)) TN.push([n, k]); }
+  document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => {
+    const k = el.getAttribute(a); if (k && TR.has(k)) TA.push([el, a, k]);
+  }));
+  document.querySelectorAll('.lang').forEach(el => {
+    el.setAttribute('role', 'group');
+    el.innerHTML = LANGS.map(([c, s, n]) => `<button type="button" data-l="${c}" lang="${c === 'no' ? 'nb' : c}" title="${n}" aria-label="${n}">${s}</button>`).join('');
+  });
+}
+function applyLang() {
+  document.documentElement.lang = ALANG();
+  document.querySelectorAll('.lang').forEach(el => {
+    el.style.setProperty('--li', LANGS.findIndex(l => l[0] === LANG));
+    el.querySelectorAll('button').forEach(b => { const on = b.dataset.l === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  });
+  TN.forEach(([n, k]) => n.nodeValue = T(k));
+  TA.forEach(([el, a, k]) => el.setAttribute(a, T(k)));
+  document.querySelectorAll('.sw').forEach((s, i) => s.setAttribute('aria-label', T(HUES[i][1])));
+  updCount(); connUI(); heroText(); moreLabel(); lightLabels();
+  if (hlS !== undefined) hl(hlS);
+  if (tgS !== undefined) tg(tgS);
+  if (devices.length) { render(); pollStatus(); }
+  if (selId !== null) selectDev(selId, false, true);
+  if (lastT) { renderTele(); const p = lastT.t; if (p['position.latitude'] !== undefined) geocode(p['position.latitude'], p['position.longitude']); }
+}
+function setLang(l) { LANG = l; try { localStorage.setItem('segway-lang', l); } catch (e) { } applyLang(); }
+document.addEventListener('click', e => { const b = e.target.closest('.lang button'); if (b && b.dataset.l !== LANG) setLang(b.dataset.l); });
+applyLang();
+
+/* ───────── Установка как приложение (PWA): кнопка в меню + service worker ───────── */
+let instEv = null;
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (!isApp()) $('instc').classList.remove('hide'); });
+addEventListener('appinstalled', () => { instEv = null; $('instc').classList.add('hide'); snack(T('Приложение установлено')); });
+$('instb').onclick = async () => {
+  const e = instEv; if (!e) return; instEv = null; $('instc').classList.add('hide');
+  try { await e.prompt(); await e.userChoice; } catch (err) { }
+};
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+
+const saved = getTok();
+if (saved) accAdd(saved);
+if (saved) { useTok(saved); $('p1').classList.remove('hide'); stagger($('p1')); load(); }
+else logout();
+</script>
+</body>
+</html>
