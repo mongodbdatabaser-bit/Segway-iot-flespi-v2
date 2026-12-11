@@ -265,20 +265,16 @@
 
   /* телеметрия */
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,150px),1fr)); gap:8px; margin:0 0 12px; } .grid:empty { display:none; }
-  .tile { display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:112px; padding:16px; border-radius:28px; animation:pop .7s var(--spring) backwards; animation-delay:calc(var(--i) * 50ms); min-width:0; }
+  .tile { display:flex; flex-direction:column; justify-content:flex-start; gap:12px; min-height:112px; padding:16px; border-radius:28px; animation:pop .7s var(--spring) backwards; animation-delay:calc(var(--i) * 50ms); min-width:0; }
   .tile.wide { grid-column:1/-1; min-height:0; border-radius:28px; }
   .tile { background:var(--s3); color:var(--on); } .tile .k .i { color:var(--p); }
-  .tile.acc { background:var(--pc); color:var(--on-pc); } .tile.acc .k .i, .tile.bad .k .i { color:inherit; }
+  .tile.hi { background:var(--pc); color:var(--on-pc); } .tile.hi .k .i, .tile.bad .k .i { color:inherit; }
   .tile.sec { display:none; } #tele.all .tile.sec { display:flex; }
   .tile.bad { background:var(--erc); color:var(--on-erc); }
   .tile .k { display:flex; align-items:center; gap:8px; font-size:.8125rem; font-weight:500; opacity:.88; line-height:1.2; } .tile .k .i { width:20px; height:20px; }
   .tile .v { font-size:clamp(1.25rem,6.2vw,1.625rem); font-weight:700; line-height:1.1; letter-spacing:-.015em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .tile.txt .v { font-size:clamp(1rem,4.6vw,1.1875rem); line-height:1.2; letter-spacing:-.005em; }
   .tile.wide .v { font-size:1.0625rem; font-weight:600; letter-spacing:0; }
-  #addr { display:block; font-weight:700; font-size:1.0625rem; line-height:1.25; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 35%, transparent); }
-  .a2 { margin-top:4px; font-size:.875rem; font-weight:500; line-height:1.35; } .a3 { margin-top:2px; font-size:.8125rem; font-weight:500; line-height:1.35; opacity:.72; }
-  .coo { margin-top:6px; font-size:.75rem; font-weight:500; letter-spacing:.02em; opacity:.6; font-variant-numeric:tabular-nums; }
-  .a2:empty, .a3:empty, .coo:empty { display:none; } .a2:not(:empty), .a3:not(:empty), .coo:not(:empty) { animation:pop .55s var(--spring) backwards; }
   .tile a { color:inherit; text-underline-offset:3px; text-decoration-thickness:1.5px; }
   .bar { display:block; height:10px; margin-top:12px; border-radius:5px; overflow:hidden; background:color-mix(in srgb, currentColor 20%, transparent); }
   .bar b { display:block; height:100%; border-radius:5px; background:currentColor; animation:fill 1.1s var(--spring) .25s backwards; } @keyframes fill { from { width:0; } }
@@ -314,7 +310,6 @@
   .v.chg { animation:chg .55s var(--spring); } @keyframes chg { from { opacity:.25; transform:translateY(8px); } }
 
   /* карта (Leaflet) */
-  .map { width:100%; height:clamp(180px,50vw,260px); margin-top:14px; border-radius:22px; overflow:hidden; isolation:isolate; background:var(--s3); }
   .leaflet-container { font:inherit; font-size:.75rem; background:var(--s3); }
   .leaflet-bar { border:0 !important; border-radius:18px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.25) !important; }
   .leaflet-bar a { width:38px; height:38px; line-height:38px; background:var(--s2); color:var(--on); text-decoration:none; border-bottom:1px solid color-mix(in srgb, var(--ol) 40%, transparent); }
@@ -322,8 +317,6 @@
   .leaflet-control-attribution { background:color-mix(in srgb, var(--bg) 78%, transparent) !important; color:var(--onv) !important; border-radius:10px 0 0 0; }
   .leaflet-control-attribution a { color:var(--p) !important; }
   @media (prefers-color-scheme: dark) { .leaflet-tile-pane { opacity:.8; } }   /* filter на слое с тайлами при зуме даёт пустые дыры на Android */
-  .mk i { display:block; position:relative; width:22px; height:22px; border-radius:50%; background:#dc2626; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
-  .mk i::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid #dc2626; animation:ping 1.8s var(--std) infinite; } @keyframes ping { from { transform:scale(1); opacity:.8; } to { transform:scale(2.6); opacity:0; } }
 
   /* сгруппированные разделы (аккордеон) */
   .fnl { display:grid; gap:3px; margin-bottom:12px; }
@@ -759,7 +752,7 @@ addEventListener('popstate', () => {
   const l = LAY.pop(); if (l) { l.close(); syncOv(); }
 });
 /* ───────── Языки: RU / EN / NO ───────── */
-const DICT = [["Приложение","App","Appen"],["Установить приложение","Install app","Installer appen"],["Приложение установлено","App installed","Appen er installert"],["Вход","Sign in","Logg inn"],["Введите токен flespi, чтобы управлять самокатами","Enter your flespi token to control your scooters","Skriv inn flespi-tokenet for å styre scooterne"],["Flespi токен","Flespi token","Flespi-token"],["Показать токен","Show token","Vis token"],["Войти","Sign in","Logg inn"],["Самокаты","Scooters","Scootere"],["Выйти","Sign out","Logg ut"],["Поиск","Search","Søk"],["Обновить список","Refresh list","Oppdater listen"],["Цвет темы","Theme color","Temafarge"],["Показывать IMEI","Show IMEI","Vis IMEI"],["В списке и на экране самоката","In the list and on the scooter screen","I listen og på scooterskjermen"],["Журнал","Log","Logg"],["Готов.","Ready.","Klar."],["Назад","Back","Tilbake"],["Разблокировать","Unlock","Lås opp"],["Заблокировать","Lock","Lås"],["Крышка АКБ","Battery cover","Batterilokk"],["Открыть","Open","Åpne"],["Телеметрия","Telemetry","Telemetri"],["Статус","Status","Status"],["Свежие данные","Fresh data","Ferske data"],["Запросить","Request","Be om"],["Перезагрузить","Reboot","Start på nytt"],["Все показания","All readings","Alle målinger"],["Фара","Headlight","Frontlykt"],["Включить или выключить","Turn on or off","Slå på eller av"],["Включить","Turn on","Slå på"],["Выключить","Turn off","Slå av"],["Подсветка руля","Handlebar light","Styrelys"],["Применить","Apply","Bruk"],["Выкл","Off","Av"],["Данные","Data","Data"],["Звук","Sound","Lyd"],["Расширенно","Advanced","Avansert"],["Любая настройка","Any setting","Hvilken som helst innstilling"],["Команда","Command","Kommando"],["Параметры (JSON)","Parameters (JSON)","Parametere (JSON)"],["Отправить","Send","Send"],["Все параметры","All parameters","Alle parametere"],["Сырая телеметрия из flespi","Raw telemetry from flespi","Rå telemetri fra flespi"],["Скопировать всё","Copy all","Kopier alt"],["Нажмите «Телеметрия»","Press “Telemetry”","Trykk «Telemetri»"],["Введи токен","Enter your token","Skriv inn tokenet"],["Вышел","Signed out","Logget ut"],["Токен не подошёл","Token rejected","Tokenet ble avvist"],["Загрузка...","Loading...","Laster..."],["Устройств: ","Devices: ","Enheter: "],[" · на связи: "," · online: "," · tilkoblet: "],["Ошибка: ","Error: ","Feil: "],["Выбрано #","Selected #","Valgt #"],["Подключение к самокату...","Connecting to the scooter...","Kobler til scooteren..."],["Связь установлена","Connected","Tilkobling opprettet"],["Самокат не отвечает. Нажми «Запросить свежие данные»","The scooter is not responding. Tap “Fresh data”","Scooteren svarer ikke. Trykk «Ferske data»"],["Нет связи с самокатом","No connection to the scooter","Ingen forbindelse med scooteren"],["Нет связи","No connection","Ingen forbindelse"],["Отправка ","Sending ","Sender "],["Жду ответ самоката...","Waiting for the scooter...","Venter på svar fra scooteren..."],["Запрос...","Requesting...","Henter..."],["Статус обновлён","Status updated","Status oppdatert"],["Статус обновлён (данные не свежие, связи нет)","Status updated (stale data, no connection)","Status oppdatert (utdaterte data, ingen forbindelse)"],["Кривой JSON","Invalid JSON","Ugyldig JSON"],["Не получилось — подробности в журнале","Failed — see the log for details","Mislyktes – se loggen for detaljer"],["Список обновлён","List refreshed","Listen er oppdatert"],["Команда «Разблокировать» отправлена","“Unlock” command sent","«Lås opp»-kommando sendt"],["Команда «Заблокировать» отправлена","“Lock” command sent","«Lås»-kommando sendt"],["Скопировано","Copied","Kopiert"],["Команда на открытие крышки отправлена","Cover-open command sent","Kommando om å åpne lokket er sendt"],["Команда ","Command ","Kommando "],[" отправлена"," sent"," sendt"],["Запрос отправлен — жду ответ самоката","Request sent — waiting for the scooter","Forespørsel sendt – venter på scooteren"],["Фара включена","Headlight on","Frontlykten er på"],["Фара выключена","Headlight off","Frontlykten er av"],["Подсветка применена","Light applied","Lys aktivert"],["IoT перезагружается","IoT is rebooting","IoT starter på nytt"],["Выйти и забыть токен?","Sign out and forget the token?","Logge ut og glemme tokenet?"],["Перезагрузить IoT?","Reboot IoT?","Starte IoT på nytt?"],["Включена","On","På"],["Выключена","Off","Av"],["На связи","Online","Tilkoblet"],["Подключение…","Connecting…","Kobler til…"],["Нет данных","No data","Ingen data"],["Заблокирован","Locked","Låst"],["Разблокирован","Unlocked","Låst opp"],["Нет позиции","No position","Ingen posisjon"],["Ничего не найдено","Nothing found","Ingen treff"],["только что","just now","nå nettopp"],[" сек назад"," s ago"," sek siden"],[" мин назад"," min ago"," min siden"],[" ч назад"," h ago"," t siden"],[" дн назад"," d ago"," d siden"],["мА·ч","mAh","mAh"],["Скрыть","Hide","Skjul"],["Все показания · ","All readings · ","Alle målinger · "],[" параметров"," parameters"," parametere"],[" · есть capacity"," · has capacity"," · har capacity"],["км","km","km"],["км/ч","km/h","km/t"],["заблокирован","locked","låst"],["разблокирован","unlocked","låst opp"],["закрыта","closed","lukket"],["открыта","open","åpen"],["нет","none","ingen"],["тревога","alarm","alarm"],["Заряд","Charge","Lading"],["Запас хода","Range","Rekkevidde"],["Ёмкость АКБ","Battery capacity","Batterikapasitet"],["Скорость","Speed","Hastighet"],["Пробег","Mileage","Kilometerstand"],["Позиция","Position","Posisjon"],["Самокат","Scooter","Scooter"],["Режим скорости","Speed mode","Hastighetsmodus"],["Темп. АКБ","Battery temp.","Batteritemp."],["Ошибка ECU","ECU error","ECU-feil"],["Падение","Fall","Fall"],["Обновлено","Updated","Oppdatert"],["Состояние неизвестно","State unknown","Ukjent tilstand"],["Подключаюсь к самокату…","Connecting to the scooter…","Kobler til scooteren…"],["Нажмите «Телеметрия», чтобы узнать","Press “Telemetry” to find out","Trykk «Telemetri» for å se"],["Нет связи. Нажмите «Свежие данные»","No connection. Press “Fresh data”","Ingen forbindelse. Trykk «Ferske data»"],["По данным телеметрии","Based on telemetry","Ifølge telemetrien"],["Данные не свежие · нет связи","Stale data · no connection","Utdaterte data · ingen forbindelse"],["Красный","Red","Rød"],["Белый","White","Hvit"],["Зелёный","Green","Grønn"],["Голубой","Light blue","Lyseblå"],["Жёлтый","Yellow","Gul"],["Синий","Blue","Blå"],["Постоянно","Steady","Konstant"],["Дыхание","Breathe","Pust"],["Бирюзовый","Teal","Turkis"],["Янтарный","Amber","Rav"],["Коралловый","Coral","Korall"],["Розовый","Pink","Rosa"],["Фиолетовый","Purple","Lilla"],["Меню","Menu","Meny"],["Язык","Language","Språk"],["Список","List","Liste"],["Управлять","Manage","Styr"],["Закрыть","Close","Lukk"],["Моё местоположение","My location","Min posisjon"],["Геолокация недоступна","Location unavailable","Posisjon utilgjengelig"],["Сканировать","Scan","Skann"],["Наведите камеру на QR-код","Point the camera at a QR code","Rett kameraet mot en QR-kode"],["Камера недоступна","Camera unavailable","Kamera utilgjengelig"],["Определяю местоположение…","Finding your location…","Finner posisjonen din…"],["Самокат не найден: ","Scooter not found: ","Fant ikke scooter: "],["Сигналы и громкость","Signals and volume","Signaler og volum"],["Обычная громкость","Normal volume","Normal volum"],["Громкость тревоги","Alarm volume","Alarmvolum"],["Применить громкость","Apply volume","Bruk volum"],["Громкость применена","Volume applied","Volum aktivert"],["Нарастающий","Rising","Økende"],["Найти","Find","Finn"],["Серия гудков","Beep series","Pipserie"],["Нарастающий сигнал отправлен","Rising sound sent","Økende lyd sendt"],["Сигнал «Найти» отправлен","“Find” sound sent","«Finn»-lyd sendt"],["Серия гудков отправлена","Beep series sent","Pipserie sendt"],["Издать звук","Make a sound","Lag lyd"],["Курок газа","Throttle","Gasshendel"],["Включён","On","På"],["Выключен","Off","Av"],["Курок газа включён","Throttle enabled","Gasshendel på"],["Курок газа выключен","Throttle disabled","Gasshendel av"],["Самокат заблокирован — курок газа включится при разблокировке","Scooter is locked — the throttle will turn on when unlocked","Scooteren er låst — gasshendelen slås på ved opplåsing"],["Разблокирован, но курок газа не включился — включите вручную","Unlocked, but the throttle did not turn on — enable it manually","Låst opp, men gasshendelen ble ikke slått på — slå den på manuelt"],["Заблокирован, но курок газа не выключился — выключите вручную","Locked, but the throttle did not turn off — disable it manually","Låst, men gasshendelen ble ikke slått av — slå den av manuelt"],["Аккаунты","Accounts","Kontoer"],["Добавить токен","Add token","Legg til token"],["Название (необязательно)","Name (optional)","Navn (valgfritt)"],["Отмена","Cancel","Avbryt"],["Токены хранятся только в этом браузере и отправляются только на flespi.io.","Tokens are stored only in this browser and are sent only to flespi.io.","Tokenene lagres bare i denne nettleseren og sendes kun til flespi.io."],["Аккаунт","Account","Konto"],["Аккаунт: ","Account: ","Konto: "],["Удалить","Delete","Slett"],["Состояние","State","Tilstand"],["Цвет","Color","Farge"],["Режим","Mode","Modus"],["Яркость","Brightness","Lysstyrke"],["Низкая","Low","Lav"],["Средняя","Medium","Middels"],["Высокая","High","Høy"],["Ошибка","Error","Feil"],["Сбросить","Reset","Tilbakestill"],["Значение вручную","Manual value","Manuell verdi"],["Отправить значение","Send value","Send verdi"],["Неверный формат","Invalid format","Ugyldig format"],["Убрать этот токен из списка?","Remove this token from the list?","Fjerne dette tokenet fra listen?"],["Ждём подтверждения самоката…","Waiting for the scooter to confirm…","Venter på bekreftelse fra scooteren…"],["Самокат не подтвердил команду","The scooter did not confirm the command","Scooteren bekreftet ikke kommandoen"],["Ждём подтверждения…","Awaiting confirmation…","Venter på bekreftelse…"],["У токена нет прав для этого действия","This token has no permission for this action","Tokenet har ikke tilgang til denne handlingen"],["Открыть крышку АКБ?","Open the battery cover?","Åpne batterilokket?"],["Команда S1 перезагрузит IoT. Отправить?","The S1 command will reboot the IoT. Send it?","S1-kommandoen starter IoT på nytt. Sende?"],["Все","All","Alle"],["Мало заряда","Low battery","Lavt batteri"],["Офлайн","Offline","Frakoblet"],["По заряду","By charge","Etter lading"],["Рядом","Nearest","Nærmest"],["Фонарик","Flashlight","Lommelykt"],["Камере нужен https — откройте сайт по https://","The camera needs https — open the site via https://","Kameraet krever https – åpne siden via https://"],["Нет доступа к камере: разрешите её в настройках браузера для этого сайта","Camera access denied: allow it in the browser settings for this site","Ingen tilgang til kameraet: tillat det i nettleserinnstillingene for dette nettstedet"],["Камера работает, но не загрузился модуль чтения QR (jsQR). Проверьте интернет или отключите блокировщик контента","The camera works, but the QR reading module (jsQR) failed to load. Check your connection or disable the content blocker","Kameraet fungerer, men QR-modulen (jsQR) ble ikke lastet. Sjekk nettforbindelsen eller slå av innholdsblokkereren"]];
+const DICT = [["Приложение","App","Appen"],["Установить приложение","Install app","Installer appen"],["Приложение установлено","App installed","Appen er installert"],["Вход","Sign in","Logg inn"],["Введите токен flespi, чтобы управлять самокатами","Enter your flespi token to control your scooters","Skriv inn flespi-tokenet for å styre scooterne"],["Flespi токен","Flespi token","Flespi-token"],["Показать токен","Show token","Vis token"],["Войти","Sign in","Logg inn"],["Самокаты","Scooters","Scootere"],["Выйти","Sign out","Logg ut"],["Поиск","Search","Søk"],["Обновить список","Refresh list","Oppdater listen"],["Цвет темы","Theme color","Temafarge"],["Показывать IMEI","Show IMEI","Vis IMEI"],["В списке и на экране самоката","In the list and on the scooter screen","I listen og på scooterskjermen"],["Журнал","Log","Logg"],["Готов.","Ready.","Klar."],["Назад","Back","Tilbake"],["Разблокировать","Unlock","Lås opp"],["Заблокировать","Lock","Lås"],["Крышка АКБ","Battery cover","Batterilokk"],["Открыть","Open","Åpne"],["Телеметрия","Telemetry","Telemetri"],["Статус","Status","Status"],["Свежие данные","Fresh data","Ferske data"],["Запросить","Request","Be om"],["Перезагрузить","Reboot","Start på nytt"],["Все показания","All readings","Alle målinger"],["Фара","Headlight","Frontlykt"],["Включить или выключить","Turn on or off","Slå på eller av"],["Включить","Turn on","Slå på"],["Выключить","Turn off","Slå av"],["Подсветка руля","Handlebar light","Styrelys"],["Применить","Apply","Bruk"],["Выкл","Off","Av"],["Данные","Data","Data"],["Звук","Sound","Lyd"],["Расширенно","Advanced","Avansert"],["Любая настройка","Any setting","Hvilken som helst innstilling"],["Команда","Command","Kommando"],["Параметры (JSON)","Parameters (JSON)","Parametere (JSON)"],["Отправить","Send","Send"],["Все параметры","All parameters","Alle parametere"],["Сырая телеметрия из flespi","Raw telemetry from flespi","Rå telemetri fra flespi"],["Скопировать всё","Copy all","Kopier alt"],["Нажмите «Телеметрия»","Press “Telemetry”","Trykk «Telemetri»"],["Введи токен","Enter your token","Skriv inn tokenet"],["Вышел","Signed out","Logget ut"],["Токен не подошёл","Token rejected","Tokenet ble avvist"],["Загрузка...","Loading...","Laster..."],["Устройств: ","Devices: ","Enheter: "],[" · на связи: "," · online: "," · tilkoblet: "],["Ошибка: ","Error: ","Feil: "],["Выбрано #","Selected #","Valgt #"],["Подключение к самокату...","Connecting to the scooter...","Kobler til scooteren..."],["Связь установлена","Connected","Tilkobling opprettet"],["Самокат не отвечает. Нажми «Запросить свежие данные»","The scooter is not responding. Tap “Fresh data”","Scooteren svarer ikke. Trykk «Ferske data»"],["Нет связи с самокатом","No connection to the scooter","Ingen forbindelse med scooteren"],["Нет связи","No connection","Ingen forbindelse"],["Отправка ","Sending ","Sender "],["Жду ответ самоката...","Waiting for the scooter...","Venter på svar fra scooteren..."],["Запрос...","Requesting...","Henter..."],["Статус обновлён","Status updated","Status oppdatert"],["Статус обновлён (данные не свежие, связи нет)","Status updated (stale data, no connection)","Status oppdatert (utdaterte data, ingen forbindelse)"],["Кривой JSON","Invalid JSON","Ugyldig JSON"],["Не получилось — подробности в журнале","Failed — see the log for details","Mislyktes – se loggen for detaljer"],["Список обновлён","List refreshed","Listen er oppdatert"],["Команда «Разблокировать» отправлена","“Unlock” command sent","«Lås opp»-kommando sendt"],["Команда «Заблокировать» отправлена","“Lock” command sent","«Lås»-kommando sendt"],["Скопировано","Copied","Kopiert"],["Команда на открытие крышки отправлена","Cover-open command sent","Kommando om å åpne lokket er sendt"],["Команда ","Command ","Kommando "],[" отправлена"," sent"," sendt"],["Запрос отправлен — жду ответ самоката","Request sent — waiting for the scooter","Forespørsel sendt – venter på scooteren"],["Фара включена","Headlight on","Frontlykten er på"],["Фара выключена","Headlight off","Frontlykten er av"],["Подсветка применена","Light applied","Lys aktivert"],["IoT перезагружается","IoT is rebooting","IoT starter på nytt"],["Выйти и забыть токен?","Sign out and forget the token?","Logge ut og glemme tokenet?"],["Перезагрузить IoT?","Reboot IoT?","Starte IoT på nytt?"],["Включена","On","På"],["Выключена","Off","Av"],["На связи","Online","Tilkoblet"],["Подключение…","Connecting…","Kobler til…"],["Нет данных","No data","Ingen data"],["Заблокирован","Locked","Låst"],["Разблокирован","Unlocked","Låst opp"],["Нет позиции","No position","Ingen posisjon"],["Ничего не найдено","Nothing found","Ingen treff"],["только что","just now","nå nettopp"],[" сек назад"," s ago"," sek siden"],[" мин назад"," min ago"," min siden"],[" ч назад"," h ago"," t siden"],[" дн назад"," d ago"," d siden"],["мА·ч","mAh","mAh"],["Скрыть","Hide","Skjul"],["Все показания · ","All readings · ","Alle målinger · "],[" параметров"," parameters"," parametere"],[" · есть capacity"," · has capacity"," · har capacity"],["км","km","km"],["км/ч","km/h","km/t"],["заблокирован","locked","låst"],["разблокирован","unlocked","låst opp"],["закрыта","closed","lukket"],["открыта","open","åpen"],["нет","none","ingen"],["тревога","alarm","alarm"],["Заряд","Charge","Lading"],["Запас хода","Range","Rekkevidde"],["Ёмкость АКБ","Battery capacity","Batterikapasitet"],["Скорость","Speed","Hastighet"],["Пробег","Mileage","Kilometerstand"],["Позиция","Position","Posisjon"],["Самокат","Scooter","Scooter"],["Режим скорости","Speed mode","Hastighetsmodus"],["Темп. АКБ","Battery temp.","Batteritemp."],["Ошибка ECU","ECU error","ECU-feil"],["Падение","Fall","Fall"],["Обновлено","Updated","Oppdatert"],["Состояние неизвестно","State unknown","Ukjent tilstand"],["Подключаюсь к самокату…","Connecting to the scooter…","Kobler til scooteren…"],["Нажмите «Телеметрия», чтобы узнать","Press “Telemetry” to find out","Trykk «Telemetri» for å se"],["Нет связи. Нажмите «Свежие данные»","No connection. Press “Fresh data”","Ingen forbindelse. Trykk «Ferske data»"],["По данным телеметрии","Based on telemetry","Ifølge telemetrien"],["Данные не свежие · нет связи","Stale data · no connection","Utdaterte data · ingen forbindelse"],["Красный","Red","Rød"],["Белый","White","Hvit"],["Зелёный","Green","Grønn"],["Голубой","Light blue","Lyseblå"],["Жёлтый","Yellow","Gul"],["Синий","Blue","Blå"],["Постоянно","Steady","Konstant"],["Дыхание","Breathe","Pust"],["Бирюзовый","Teal","Turkis"],["Янтарный","Amber","Rav"],["Коралловый","Coral","Korall"],["Розовый","Pink","Rosa"],["Фиолетовый","Purple","Lilla"],["Меню","Menu","Meny"],["Язык","Language","Språk"],["Список","List","Liste"],["Управлять","Manage","Styr"],["Закрыть","Close","Lukk"],["Моё местоположение","My location","Min posisjon"],["Геолокация недоступна","Location unavailable","Posisjon utilgjengelig"],["Сканировать","Scan","Skann"],["Наведите камеру на QR-код","Point the camera at a QR code","Rett kameraet mot en QR-kode"],["Камера недоступна","Camera unavailable","Kamera utilgjengelig"],["Определяю местоположение…","Finding your location…","Finner posisjonen din…"],["Самокат не найден: ","Scooter not found: ","Fant ikke scooter: "],["Сигналы и громкость","Signals and volume","Signaler og volum"],["Обычная громкость","Normal volume","Normal volum"],["Громкость тревоги","Alarm volume","Alarmvolum"],["Применить громкость","Apply volume","Bruk volum"],["Громкость применена","Volume applied","Volum aktivert"],["Нарастающий","Rising","Økende"],["Найти","Find","Finn"],["Серия гудков","Beep series","Pipserie"],["Нарастающий сигнал отправлен","Rising sound sent","Økende lyd sendt"],["Сигнал «Найти» отправлен","“Find” sound sent","«Finn»-lyd sendt"],["Серия гудков отправлена","Beep series sent","Pipserie sendt"],["Издать звук","Make a sound","Lag lyd"],["Курок газа","Throttle","Gasshendel"],["Включён","On","På"],["Выключен","Off","Av"],["Курок газа включён","Throttle enabled","Gasshendel på"],["Курок газа выключен","Throttle disabled","Gasshendel av"],["Самокат заблокирован — курок газа включится при разблокировке","Scooter is locked — the throttle will turn on when unlocked","Scooteren er låst — gasshendelen slås på ved opplåsing"],["Разблокирован, но курок газа не включился — включите вручную","Unlocked, but the throttle did not turn on — enable it manually","Låst opp, men gasshendelen ble ikke slått på — slå den på manuelt"],["Заблокирован, но курок газа не выключился — выключите вручную","Locked, but the throttle did not turn off — disable it manually","Låst, men gasshendelen ble ikke slått av — slå den av manuelt"],["Аккаунты","Accounts","Kontoer"],["Добавить токен","Add token","Legg til token"],["Название (необязательно)","Name (optional)","Navn (valgfritt)"],["Отмена","Cancel","Avbryt"],["Токены хранятся только в этом браузере и отправляются только на flespi.io.","Tokens are stored only in this browser and are sent only to flespi.io.","Tokenene lagres bare i denne nettleseren og sendes kun til flespi.io."],["Аккаунт","Account","Konto"],["Аккаунт: ","Account: ","Konto: "],["Удалить","Delete","Slett"],["Состояние","State","Tilstand"],["Цвет","Color","Farge"],["Цвет не выбран","No color selected","Ingen farge valgt"],["Выберите цвет для состояния: ","Pick a color for the state: ","Velg en farge for tilstanden: "],["Режим","Mode","Modus"],["Яркость","Brightness","Lysstyrke"],["Низкая","Low","Lav"],["Средняя","Medium","Middels"],["Высокая","High","Høy"],["Ошибка","Error","Feil"],["Сбросить","Reset","Tilbakestill"],["Значение вручную","Manual value","Manuell verdi"],["Отправить значение","Send value","Send verdi"],["Неверный формат","Invalid format","Ugyldig format"],["Убрать этот токен из списка?","Remove this token from the list?","Fjerne dette tokenet fra listen?"],["Ждём подтверждения самоката…","Waiting for the scooter to confirm…","Venter på bekreftelse fra scooteren…"],["Самокат не подтвердил команду","The scooter did not confirm the command","Scooteren bekreftet ikke kommandoen"],["Ждём подтверждения…","Awaiting confirmation…","Venter på bekreftelse…"],["У токена нет прав для этого действия","This token has no permission for this action","Tokenet har ikke tilgang til denne handlingen"],["Открыть крышку АКБ?","Open the battery cover?","Åpne batterilokket?"],["Команда S1 перезагрузит IoT. Отправить?","The S1 command will reboot the IoT. Send it?","S1-kommandoen starter IoT på nytt. Sende?"],["Все","All","Alle"],["Мало заряда","Low battery","Lavt batteri"],["Офлайн","Offline","Frakoblet"],["По заряду","By charge","Etter lading"],["Рядом","Nearest","Nærmest"],["Фонарик","Flashlight","Lommelykt"],["Камере нужен https — откройте сайт по https://","The camera needs https — open the site via https://","Kameraet krever https – åpne siden via https://"],["Нет доступа к камере: разрешите её в настройках браузера для этого сайта","Camera access denied: allow it in the browser settings for this site","Ingen tilgang til kameraet: tillat det i nettleserinnstillingene for dette nettstedet"],["Камера работает, но не загрузился модуль чтения QR (jsQR). Проверьте интернет или отключите блокировщик контента","The camera works, but the QR reading module (jsQR) failed to load. Check your connection or disable the content blocker","Kameraet fungerer, men QR-modulen (jsQR) ble ikke lastet. Sjekk nettforbindelsen eller slå av innholdsblokkereren"]];
 const TR = new Map(DICT.map(([r, e, n]) => [r, { en: e, no: n }]));
 const LANGS = [['ru', 'RU', 'Русский'], ['en', 'EN', 'English'], ['no', 'NO', 'Norsk']];
 let LANG = null, HS = null;
@@ -799,7 +792,7 @@ function accDrop(t) { ACC = ACC.filter(x => x.t !== t); accSave(); }
 accLoad();
 function resetData() {
   connId++; connecting = false; navId++; heroKey = null; lastT = null; selId = null; follow = false; fitted = false;
-  closeSheets(); stopScan(); killMap(); devices = []; cur = null; Object.keys(ST).forEach(k => delete ST[k]);
+  closeSheets(); stopScan(); devices = []; cur = null; Object.keys(ST).forEach(k => delete ST[k]);
   $('list').innerHTML = ''; $('count').textContent = ''; $('lbn').textContent = '';
   if (gm) drawPins();
 }
@@ -1383,13 +1376,19 @@ const AMB_STATES = ['Заблокирован', 'Разблокирован', '�
 const AMB_MODES = [['Выкл', 1], ['Постоянно', 2], ['Дыхание', 4]];
 const AMB_BRIGHT = ['Низкая', 'Средняя', 'Высокая'];
 const AMB_COLORS = [['Зелёный', '#22c55e'], ['Красный', '#ef4444'], ['Жёлтый', '#facc15'], ['Синий', '#2563eb'], ['Голубой', '#38bdf8'], ['Фиолетовый', '#a855f7'], ['Белый', '#f5f5f5']];   // порядок = номер цвета 1–7: 1 зелёный, 2 красный, 3 жёлтый, 4 синий, 5 голубой, 6 фиолетовый, 7 белый
-const AMB_DEF = [[4, 3, 2], [2, 3, 3], [4, 3, 2]];   // заблокирован: дыхание, высокая, красный · разблокирован: постоянно, высокая, жёлтый · ошибка: дыхание, высокая, красный
+const AMB_DEF = [[4, 3, 0], [2, 3, 0], [4, 3, 0]];   // режим и яркость по умолчанию как раньше, цвет 0 = не выбран (выбирает пользователь)
 const AMBK = 'segway-amb';
 let amb = AMB_DEF.map(a => a.slice()), as = 1, aBuilt = false;   // as — какое состояние правим (по умолчанию «Разблокирован»)
-const ambStr = () => amb.map(a => a.join('')).join('&');
+const ambStr = () => amb.map(a => a.join('')).join('&');   // для поля ввода (0 = цвет не выбран)
+const ambSend = () => amb.map(a => [a[0], a[1], a[2] || 1].join('')).join('&');   // для самоката: у выключенной подсветки цвет не важен
+function ambCheck() {   // без выбранного цвета отправлять нельзя (кроме режима «Выкл»)
+  const i = amb.findIndex(a => a[0] !== 1 && !a[2]);
+  if (i < 0) return true;
+  as = i; ambUI(); snack(T('Выберите цвет для состояния: ') + T(AMB_STATES[i])); wig(); return false;
+}
 function ambParse(str) {
   const p = String(str || '').trim().split('&'); if (p.length !== 3) return null;
-  const out = []; for (const x of p) { if (!/^[124][123][1-7]$/.test(x)) return null; out.push([...x].map(Number)); }
+  const out = []; for (const x of p) { if (!/^[124][123][0-7]$/.test(x)) return null; out.push([...x].map(Number)); }
   return out;
 }
 function ambSave() { try { const o = JSON.parse(localStorage.getItem(AMBK) || '{}'); o[cur ? cur.id : '_'] = ambStr(); localStorage.setItem(AMBK, JSON.stringify(o)); } catch (e) { } }
@@ -1419,77 +1418,29 @@ function ambUI(keepInput) {
   [...$('lcolors').children].forEach((x, i) => x.classList.toggle('on', i === c - 1));
   [...$('lmodes').children].forEach((x, i) => x.classList.toggle('on', AMB_MODES[i][1] === m));
   [...$('lbright').children].forEach((x, i) => x.classList.toggle('on', i === b - 1));
-  $('lcard').style.setProperty('--cc', AMB_COLORS[c - 1][1]);
-  $('pv').className = 'pv ' + (m === 1 ? 'off' : m === 4 ? 'm2' : 'm0');
+  $('lcard').style.setProperty('--cc', c ? AMB_COLORS[c - 1][1] : 'transparent');
+  $('pv').className = 'pv ' + (m === 1 || !c ? 'off' : m === 4 ? 'm2' : 'm0');
   $('pv').style.filter = `brightness(${[.5, .78, 1][b - 1]})`;
   if (!keepInput) $('lamb').value = ambStr();
   lightLabels();
 }
 ambUI();
 $('lamb').oninput = () => { const v = ambParse($('lamb').value); if (v) { amb = v; ambUI(true); } };
-$('lsend').onclick = () => act($('lsend'), () => put(AMB_SETTING, { ambient_modes: ambStr() }), T('Подсветка применена'), ok => ok && ambSave());
+$('lsend').onclick = () => { if (ambCheck()) act($('lsend'), () => put(AMB_SETTING, { ambient_modes: ambSend() }), T('Подсветка применена'), ok => ok && ambSave()); };
 $('lreset').onclick = () => { amb = AMB_DEF.map(a => a.slice()); ambUI(); };
 $('lraw').onclick = () => {
   const v = ambParse($('lamb').value); if (!v) { snack(T('Неверный формат')); return wig(); }
   amb = v; ambUI();
-  act($('lraw'), () => put(AMB_SETTING, { ambient_modes: ambStr() }), T('Подсветка применена'), ok => ok && ambSave());
+  if (!ambCheck()) return;
+  act($('lraw'), () => put(AMB_SETTING, { ambient_modes: ambSend() }), T('Подсветка применена'), ok => ok && ambSave());
 };
 $('reboot').onclick = () => { if (confirm(T('Перезагрузить IoT?'))) act($('reboot'), () => put('s1', { operation: 2 }), T('IoT перезагружается')); };
 
 const battery = () => put('c0', { action: 0, time: 0 });
 
-let geoSeq = 0;
-async function geocode(lat, lon) {
-  const my = ++geoSeq, id = cur && cur.id;
-  try {
-    const r = await _fetch(`${NOMINATIM}/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=${ALANG()}`);
-    if (my !== geoSeq || !cur || cur.id !== id) return;   // ответ для другого самоката или позиции — не подставляем
-    if (r.status === 429) geoPause = Date.now() + 90000;
-    if (!r.ok) return;
-    const j = await r.json(), a = j.address || {};
-    if (my !== geoSeq) return;
-    const road = a.road || a.pedestrian || a.footway || a.path || a.cycleway;
-    const street = [road, a.house_number].filter(Boolean).join(', ');
-    const poi = j.name && j.name !== road ? j.name : '';
-    const district = a.city_district || a.suburb || a.neighbourhood || a.quarter || a.borough;
-    const city = a.city || a.town || a.village || a.hamlet || a.municipality || a.county;
-    const uniq = arr => arr.filter(Boolean).filter((x, i, c) => c.indexOf(x) === i);
-    const l1 = street || poi;
-    const l2 = uniq([street ? poi : '', district, city]).join(', ');
-    const l3 = uniq([a.state, a.postcode, a.country]).filter(x => x !== city).join(', ');
-    if (!l1 && !l2) return;                       // ничего не нашли — оставляем координаты
-    const set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
-    set('addr', l1 || l2); set('addr2', l1 ? l2 : ''); set('addr3', l3);
-    set('addr4', `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`);
-  } catch (e) { /* оставляем координаты */ }
-}
-
-// контейнер карты живёт отдельно от HTML плитки: плитка перерисовывается, а карта и её зум остаются
-const mapEl = document.createElement('div'); mapEl.id = 'map'; mapEl.className = 'map';
-let lmap = null, lmark = null, lmapUserAt = 0;   // lmapUserAt — когда пользователь последний раз трогал маленькую карту
-function killMap() { try { if (lmap) lmap.remove(); } catch (e) {} lmap = null; lmark = null; }
-function syncMap(la, lo) {
-  if (typeof L === 'undefined' || !mapEl.isConnected) return;
-  if (!lmap || lmap._container !== mapEl) {
-    killMap();
-    lmap = L.map(mapEl, { zoomControl: true }).setView([la, lo], 17);
-    mkTiles().addTo(lmap);
-    lmark = L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: 'mk', html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(lmap);
-    lmapUserAt = 0; const m0 = lmap; setTimeout(() => { if (lmap === m0) m0.invalidateSize(); }, 450);   // контейнер мог быть ещё без размера (анимация экрана)
-    ['wheel', 'touchstart', 'touchmove', 'mousedown', 'dblclick'].forEach(ev => mapEl.addEventListener(ev, () => { lmapUserAt = Date.now(); }, { passive: true }));
-    return;
-  }
-  lmark.setLatLng([la, lo]);
-  // камера двигается только когда метка подошла к краю — и не раньше, чем через 20 с после того, как человек сам зумил/двигал карту
-  const idle = Date.now() - lmapUserAt > 20000, b = lmap.getBounds();
-  if (idle && !(lmapUserAt ? b : b.pad(-0.3)).contains([la, lo])) lmap.panTo([la, lo]);
-  const sz = lmap.getSize(), el = lmap.getContainer();
-  if (idle && (sz.x !== el.clientWidth || sz.y !== el.clientHeight)) lmap.invalidateSize();   // размер реально изменился
-}
-
-// плитки обновляются по месту: не мигают при частом опросе, карта не пересоздаётся
+// плитки обновляются по месту: не мигают при частом опросе
 function paint(tiles) {
-  const box = $('tele'); let posChanged = false;
+  const box = $('tele');
   tiles.forEach((x, i) => {
     let el = box.children[i];
     if (!el || el.dataset.k !== x[1]) {
@@ -1502,23 +1453,15 @@ function paint(tiles) {
     el.className = `tile ${x[3] || ''}`;
     const kk = el.querySelector('.k'), lab = T(x[1]);
     if (kk.dataset.t !== lab) { kk.innerHTML = ic(x[0]) + lab; kk.dataset.t = lab; }
-    const v = el.querySelector('.v'), isPos = x[1] === 'Позиция';
-    let tgt = v;
-    if (isPos) {
-      tgt = v.querySelector('.pt');
-      if (!tgt) { v.innerHTML = '<div class="pt"></div>'; tgt = v.firstChild; }
-      if (mapEl.parentNode !== v) v.appendChild(mapEl);
-    }
+    const v = el.querySelector('.v');
     if (v.dataset.h !== x[2]) {
       const had = v.dataset.h !== undefined;
-      tgt.innerHTML = x[2]; v.dataset.h = x[2];
+      v.innerHTML = x[2]; v.dataset.h = x[2];
       if (had) { v.classList.remove('chg'); void v.offsetWidth; v.classList.add('chg'); }
-      if (x[1] === 'Позиция') posChanged = true;
     }
   });
   while (box.children.length > tiles.length) box.lastChild.remove();
   moreLabel();
-  return posChanged;
 }
 function moreLabel() {
   const on = $('tele').classList.contains('all'), n = $('tele').querySelectorAll('.tile.sec').length;
@@ -1537,33 +1480,24 @@ function renderTele() {
     const ecu = t['ecu.error.code'];
     const ecuOk = ecu === undefined || ecu === '0' || ecu === 0;
     const tiles = [
-      ['battery', 'Заряд', num(lv, '%') + bar, 'acc'],
-      ['map', 'Запас хода', num(t['remaining.range'], NB + T('км'))],
-      ...(capOf(t) ? [['bolt', 'Ёмкость АКБ', mah(capOf(t)), 'txt']] : []),
-      ['speed', 'Скорость', num(t['position.speed'], NB + T('км/ч'))],
-      ['ruler', 'Пробег', t['total.mileage'] === undefined ? '—' : Math.round(t['total.mileage']).toLocaleString(LOC()) + NB + T('км')],
-    ];
-    let ll = null;
-    if (t['position.latitude'] !== undefined) {
-      ll = [t['position.latitude'], t['position.longitude']];
-      const la = +ll[0], lo = +ll[1];
-      tiles.push(['pin', 'Позиция', `<a id="addr" href="geo:${la},${lo}?q=${la},${lo}">${la}, ${lo}</a><div id="addr2" class="a2"></div><div id="addr3" class="a3"></div><div id="addr4" class="coo"></div>`, 'wide']);
-    }
-    tiles.push(
+      ['battery', 'Заряд', num(lv, '%') + bar, 'hi'],
+      ['report', 'Ошибка ECU', ecu === undefined ? '—' : (ecuOk ? T('нет') : esc(ecu)), ecuOk ? '' : 'bad'],
+      ['map', 'Запас хода', num(t['remaining.range'], NB + T('км')), 'sec'],
+      ...(capOf(t) ? [['bolt', 'Ёмкость АКБ', mah(capOf(t)), 'txt sec']] : []),
+      ['speed', 'Скорость', num(t['position.speed'], NB + T('км/ч')), 'sec'],
+      ['ruler', 'Пробег', t['total.mileage'] === undefined ? '—' : Math.round(t['total.mileage']).toLocaleString(LOC()) + NB + T('км'), 'sec'],
       ['lock', 'Самокат', yn(t['lock.status'], T('заблокирован'), T('разблокирован')), 'txt sec'],
       ['unlock', 'Крышка АКБ', yn(t['battery.lock.status'], T('закрыта'), T('открыта')), 'txt sec'],
       ['bolt', 'Режим скорости', num(t['speed.mode']), 'sec'],
       ['thermo', 'Темп. АКБ', num(t['battery.temperature.1'], '°C'), 'sec'],
       ['signal', 'GSM', num(t['gsm.signal.level'], '%'), 'sec'],
-      ['report', 'Ошибка ECU', ecu === undefined ? '—' : (ecuOk ? T('нет') : esc(ecu)), ecuOk ? 'txt sec' : 'txt bad'],
-      ['warn', 'Падение', yn(t['fall.alarm.status'], T('тревога'), T('нет')), t['fall.alarm.status'] ? 'txt bad' : 'txt sec'],
+      ['warn', 'Падение', yn(t['fall.alarm.status'], T('тревога'), T('нет')), 'txt sec'],
       ['clock', 'Обновлено', ts ? new Date(ts * 1000).toLocaleString(LOC()) : '—', 'wide sec'],
-    );
+    ];
     const keys = Object.keys(t).sort();
     $('raw').textContent = keys.map(k => k + ' = ' + (typeof t[k] === 'object' ? JSON.stringify(t[k]) : t[k])).join('\n');
     $('rawn').textContent = keys.length + T(' параметров') + (keys.some(k => /capac/i.test(k)) ? T(' · есть capacity') : '');
-    const posChanged = paint(tiles);
-  return { ll, posChanged };
+    paint(tiles);
 }
 
 let stRun = false, pendingLock = null;
@@ -1586,17 +1520,13 @@ async function readStatus(quiet) {
     const ts = raw['timestamp'] ? raw['timestamp'].value : null;
     lastT = { t, ts };
     applyTele(d, raw, c); updCount(); paintRow(d.id);
-    const { ll, posChanged } = renderTele();
+    renderTele();
     setConn(ST[d.id].conn === true);
     if (ts) lastTs = ts;
     const lv = t['lock.status'];
     if (pendingLock && lv !== undefined && !!lv === pendingLock.want) pendingLock = null;   // самокат подтвердил
     setHero(lv === undefined ? undefined : !!lv, conn ? (pendingLock ? 'Ждём подтверждения самоката…' : undefined) : 'Данные не свежие · нет связи');
     if (!quiet) log(conn ? T('Статус обновлён') : T('Статус обновлён (данные не свежие, связи нет)'));
-    if (ll) {
-      if (posChanged) geocode(ll[0], ll[1]);
-      syncMap(+ll[0], +ll[1]);
-    } else killMap();
     return true;
   } catch (e) { if (!quiet) log(T('Ошибка: ') + e); }
   finally { stRun = false; }
@@ -1624,7 +1554,7 @@ $('chips').onclick = e => {
   chipsUI(); render(false, true);
 };
 chipsUI();
-function leaveDev() { pendingLock = null; tgReset(); lastT = null; connId++; connecting = false; setConn(false); killMap(); $('tele').innerHTML = ''; $('tele').classList.remove('all'); $('tmore').classList.remove('open'); nav($('p2'), $('p1'), true); load(); }
+function leaveDev() { pendingLock = null; tgReset(); lastT = null; connId++; connecting = false; setConn(false); $('tele').innerHTML = ''; $('tele').classList.remove('all'); $('tmore').classList.remove('open'); nav($('p2'), $('p1'), true); load(); }
 $('back').onclick = () => { unlay('p2'); leaveDev(); };
 $('unlock').onclick = () => { let tf = false; act($('unlock'), async () => {
   const j = await send(UNLOCK_VALUE);            // сначала разблокируем, потом включаем курок
@@ -1975,7 +1905,7 @@ function lightLabels() {
   [...$('lmodes').children].forEach((x, i) => x.textContent = T(AMB_MODES[i][0]));
   [...$('lbright').children].forEach((x, i) => x.textContent = T(AMB_BRIGHT[i]));
   const [m, b, c] = amb[as], md = AMB_MODES.find(x => x[1] === m)[0];
-  $('lcname').textContent = T(AMB_STATES[as]) + ' · ' + T(md).toLowerCase() + (m === 1 ? '' : ' · ' + T(AMB_BRIGHT[b - 1]).toLowerCase() + ' · ' + T(AMB_COLORS[c - 1][0]));
+  $('lcname').textContent = T(AMB_STATES[as]) + ' · ' + T(md).toLowerCase() + (m === 1 ? '' : ' · ' + T(AMB_BRIGHT[b - 1]).toLowerCase() + ' · ' + (c ? T(AMB_COLORS[c - 1][0]) : T('Цвет не выбран').toLowerCase()));
 }
 const TN = [], TA = [];
 {
@@ -2003,7 +1933,7 @@ function applyLang() {
   if (tgS !== undefined) tg(tgS);
   if (devices.length) { render(); pollStatus(); }
   if (selId !== null) selectDev(selId, false, true);
-  if (lastT) { renderTele(); const p = lastT.t; if (p['position.latitude'] !== undefined) geocode(p['position.latitude'], p['position.longitude']); }
+  if (lastT) renderTele();
 }
 function setLang(l) { LANG = l; try { localStorage.setItem('segway-lang', l); } catch (e) { } applyLang(); }
 document.addEventListener('click', e => { const b = e.target.closest('.lang button'); if (b && b.dataset.l !== LANG) setLang(b.dataset.l); });
